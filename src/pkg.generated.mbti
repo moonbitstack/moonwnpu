@@ -1,0 +1,276 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonwnpu"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moonwgpu",
+}
+
+// Values
+pub fn bytes_from_f32(Array[Float]) -> Bytes
+
+pub fn f32_from_bytes(Bytes) -> Array[Float] raise Refused
+
+pub fn webnn_available() -> Bool
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror Refused {
+  Refused(String)
+}
+pub fn Refused::message(Self) -> String
+pub impl Show for Refused
+
+// Types and methods
+pub struct CompiledGraph {
+  inputs : Array[GraphInput]
+  constants : Array[GraphConstant]
+  nodes : Array[GraphNode]
+  outputs : Array[GraphOutput]
+  driver_name : String
+}
+pub fn CompiledGraph::constants(Self) -> Array[GraphConstant]
+pub fn CompiledGraph::driver_name(Self) -> String
+pub fn CompiledGraph::inputs(Self) -> Array[GraphInput]
+pub fn CompiledGraph::nodes(Self) -> Array[GraphNode]
+pub fn CompiledGraph::outputs(Self) -> Array[GraphOutput]
+
+pub struct Context {
+  driver : &NpuDriver
+  opts : ContextOptions
+  wgpu : @moonwgpu.Device?
+  mut lost : Bool
+  mut next_tensor_id : Int32
+}
+pub fn Context::available(Self) -> Bool
+pub fn Context::create_tensor(Self, TensorDescriptor) -> MlTensor raise Refused
+pub fn Context::destroy(Self) -> Unit
+pub fn Context::dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -> Unit raise Refused
+pub fn Context::driver_name(Self) -> String
+pub fn Context::export_to_wgpu(Self, MlTensor) -> @moonwgpu.Buffer raise Refused
+pub fn Context::from_driver(&NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device?) -> Self
+pub fn Context::from_navigator(options? : ContextOptions) -> Self raise Refused
+pub fn Context::from_wgpu(@moonwgpu.Device, options? : ContextOptions, driver? : &NpuDriver) -> Self
+pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -> MlTensor raise Refused
+pub fn Context::is_lost(Self) -> Bool
+pub fn Context::op_support_limits(Self) -> OpSupportLimits
+pub fn Context::options(Self) -> ContextOptions
+pub fn Context::read_tensor(Self, MlTensor) -> Bytes raise Refused
+pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device?) -> Self
+pub fn Context::wgpu_device(Self) -> @moonwgpu.Device?
+pub fn Context::write_tensor(Self, MlTensor, Bytes) -> Unit raise Refused
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ContextOptions {
+  device_type : DeviceType
+  power_preference : PowerPreference
+}
+pub fn ContextOptions::new(device_type? : DeviceType, power_preference? : PowerPreference) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DataType {
+  Float32
+  Float16
+  Int32
+  Uint32
+  Int64
+  Uint64
+  Int8
+  Uint8
+}
+pub fn DataType::byte_size(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DeviceType {
+  Npu
+  Gpu
+  Cpu
+}
+
+pub struct GraphBuilder {
+  ctx : Context
+  mut next_id : Int32
+  inputs : Array[GraphInput]
+  constants : Array[GraphConstant]
+  nodes : Array[GraphNode]
+}
+pub fn GraphBuilder::add(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::build(Self, Map[String, Operand]) -> CompiledGraph raise Refused
+pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -> Operand raise Refused
+pub fn GraphBuilder::div(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::exp(Self, Operand) -> Operand
+pub fn GraphBuilder::gelu(Self, Operand) -> Operand
+pub fn GraphBuilder::input(Self, String, OperandDescriptor) -> Operand raise Refused
+pub fn GraphBuilder::layer_normalization(Self, Operand, epsilon? : Float) -> Operand raise Refused
+pub fn GraphBuilder::log(Self, Operand) -> Operand
+pub fn GraphBuilder::matmul(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::mul(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::neg(Self, Operand) -> Operand
+pub fn GraphBuilder::new(Context) -> Self
+pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::relu(Self, Operand) -> Operand
+pub fn GraphBuilder::reshape(Self, Operand, new_shape~ : Array[Int32]) -> Operand raise Refused
+pub fn GraphBuilder::scale(Self, Operand, scale~ : Float) -> Operand
+pub fn GraphBuilder::sigmoid(Self, Operand) -> Operand
+pub fn GraphBuilder::softmax(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::sqrt(Self, Operand) -> Operand
+pub fn GraphBuilder::sub(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::tanh(Self, Operand) -> Operand
+pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -> Operand raise Refused
+
+#derive(Eq, @debug.Debug)
+pub struct GraphConstant {
+  id : Int32
+  descriptor : OperandDescriptor
+  data : Bytes
+}
+pub fn GraphConstant::data(Self) -> Bytes
+pub fn GraphConstant::descriptor(Self) -> OperandDescriptor
+pub fn GraphConstant::id(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct GraphInput {
+  id : Int32
+  name : String
+  descriptor : OperandDescriptor
+}
+pub fn GraphInput::descriptor(Self) -> OperandDescriptor
+pub fn GraphInput::id(Self) -> Int32
+pub fn GraphInput::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct GraphNode {
+  op : OpKind
+  inputs : Array[Int32]
+  output : Int32
+  descriptor : OperandDescriptor
+}
+pub fn GraphNode::descriptor(Self) -> OperandDescriptor
+pub fn GraphNode::inputs(Self) -> Array[Int32]
+pub fn GraphNode::op(Self) -> OpKind
+pub fn GraphNode::output(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct GraphOutput {
+  id : Int32
+  name : String
+  descriptor : OperandDescriptor
+}
+pub fn GraphOutput::descriptor(Self) -> OperandDescriptor
+pub fn GraphOutput::id(Self) -> Int32
+pub fn GraphOutput::name(Self) -> String
+
+pub struct MlTensor {
+  id : Int32
+  descriptor : TensorDescriptor
+  mut data : Bytes
+  mut exported : Bool
+  mut destroyed : Bool
+  mut wgpu_buf : @moonwgpu.Buffer?
+}
+pub fn MlTensor::descriptor(Self) -> TensorDescriptor
+pub fn MlTensor::destroy(Self) -> Unit
+pub fn MlTensor::id(Self) -> Int32
+pub fn MlTensor::is_destroyed(Self) -> Bool
+pub fn MlTensor::is_exported(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum OpKind {
+  Add
+  Sub
+  Mul
+  Div
+  MatMul
+  Relu
+  Gelu
+  Tanh
+  Sigmoid
+  Softmax(Int32)
+  LayerNormalization(Float)
+  Reshape(Array[Int32])
+  Transpose(Array[Int32])
+  ReduceSum(Int32)
+  Exp
+  Log
+  Neg
+  Sqrt
+  Scale(Float)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpLimits {
+  data_types : Array[DataType]
+  max_rank : Int32
+}
+pub fn OpLimits::new(data_types? : Array[DataType], max_rank? : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OpSupportLimits {
+  preferred_input_layout : String
+  max_tensor_byte_length : Int64
+  input : OpLimits
+  output : OpLimits
+  add : OpLimits
+  matmul : OpLimits
+  softmax : OpLimits
+  layer_normalization : OpLimits
+}
+pub fn OpSupportLimits::default_limits() -> Self
+
+pub struct Operand {
+  id : Int32
+  descriptor : OperandDescriptor
+}
+pub fn Operand::data_type(Self) -> DataType
+pub fn Operand::descriptor(Self) -> OperandDescriptor
+pub fn Operand::id(Self) -> Int32
+pub fn Operand::shape(Self) -> Array[Int32]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct OperandDescriptor {
+  data_type : DataType
+  shape : Array[Int32]
+}
+pub fn OperandDescriptor::byte_length(Self) -> Int32 raise Refused
+pub fn OperandDescriptor::element_count(Self) -> Int32 raise Refused
+pub fn OperandDescriptor::new(data_type~ : DataType, shape~ : Array[Int32]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PowerPreference {
+  Default
+  HighPerformance
+  LowPower
+}
+
+pub struct RefNpuDriver {
+  driver_name : String
+  is_available : Bool
+  op_limits : OpSupportLimits
+}
+pub fn RefNpuDriver::new(name? : String, available? : Bool, limits? : OpSupportLimits) -> Self
+pub fn RefNpuDriver::unavailable(name? : String) -> Self
+pub impl NpuDriver for RefNpuDriver
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TensorDescriptor {
+  data_type : DataType
+  shape : Array[Int32]
+  readable : Bool
+  writable : Bool
+  exportable_to_gpu : Bool
+}
+pub fn TensorDescriptor::byte_length(Self) -> Int32 raise Refused
+pub fn TensorDescriptor::element_count(Self) -> Int32 raise Refused
+pub fn TensorDescriptor::new(data_type~ : DataType, shape~ : Array[Int32], readable? : Bool, writable? : Bool, exportable_to_gpu? : Bool) -> Self
+pub fn TensorDescriptor::to_operand(Self) -> OperandDescriptor
+
+// Type aliases
+
+// Traits
+pub(open) trait NpuDriver {
+  fn name(Self) -> String
+  fn available(Self) -> Bool
+  fn limits(Self) -> OpSupportLimits
+  fn compile(Self, CompiledGraph) -> CompiledGraph raise Refused
+  fn dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -> Unit raise Refused
+}

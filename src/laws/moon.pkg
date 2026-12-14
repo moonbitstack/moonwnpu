@@ -1,0 +1,2 @@
+// Formal verification laws for moonwnpu.
+proof_enabled = true

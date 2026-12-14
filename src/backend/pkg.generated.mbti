@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonwnpu/backend"
+
+import {
+  "moonbitstack/moonggml/graph",
+  "moonbitstack/moonggml/tensor",
+  "moonbitstack/moonwnpu",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct WnpuBackend {
+  ctx : @moonwnpu.Context
+  tensors : Array[(@tensor.Tensor, @moonwnpu.MlTensor)]
+}
+pub fn WnpuBackend::context(Self) -> @moonwnpu.Context
+pub fn WnpuBackend::new(@moonwnpu.Context) -> Self
+pub impl @moonbitstack/moonggml/backend.Backend for WnpuBackend
+
+pub struct WnpuStorage {
+  tensor : @moonwnpu.MlTensor
+  len : Int32
+}
+pub fn WnpuStorage::ml_tensor(Self) -> @moonwnpu.MlTensor
+pub fn WnpuStorage::new(tensor~ : @moonwnpu.MlTensor, byte_len~ : Int32) -> Self
+pub impl @tensor.Storage for WnpuStorage
+
+// Type aliases
+
+// Traits

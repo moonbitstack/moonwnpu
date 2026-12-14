@@ -1,0 +1,6 @@
+// Example: WebNN MLP graph execution on Context::reference.
+import {
+  "moonbitstack/moonwnpu",
+}
+
+pkgtype(kind: "executable")

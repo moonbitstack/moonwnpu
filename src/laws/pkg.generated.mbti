@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moonwnpu/laws"
+
+// Values
+pub fn export_flag_exclusive(Bool, Bool, Bool) -> Bool
+
+pub fn matmul_output_shape_conserves(Int32, Int32, Int32, Int32) -> Int32
+
+pub fn tensor_byte_length_positive(Int32, Int32) -> Int32
+
+pub fn unavailable_fallback_zero_offload(Bool, Bool, Bool) -> Bool
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

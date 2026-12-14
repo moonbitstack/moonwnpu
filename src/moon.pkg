@@ -1,0 +1,20 @@
+// WebNN-aligned NPU compute and WGPU tensor interop for MoonBit.
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/math",
+  "moonbitstack/moonwgpu",
+  "moonbitstack/moonwgpu/types",
+  "moonbitstack/moonvar/fixed",
+  "moonbitstack/moonvar/slice",
+}
+
+import {
+  "moonbitstack/moonwgpu/hal/memory",
+} for "test"
+
+options(
+  targets: {
+    "webnn_js.mbt": [ "js" ],
+    "webnn_stub.mbt": [ "wasm", "wasm-gc", "native" ],
+  },
+)

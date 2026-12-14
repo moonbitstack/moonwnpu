@@ -1,0 +1,277 @@
+// Copyright 2026 Leo Cheng
+// SPDX-License-Identifier: Apache-2.0
+
+///|
+pub struct Context {
+  driver : &NpuDriver
+  opts : ContextOptions
+  wgpu : @moonwgpu.Device?
+  mut lost : Bool
+  mut next_tensor_id : Int32
+}
+
+///|
+pub fn Context::from_navigator(
+  options~ : ContextOptions = ContextOptions::new(),
+) -> Context raise Refused {
+  if !webnn_available() {
+    raise Refused(
+      "WebNN navigator.ml is unavailable on this runtime; use Context::reference or Context::from_driver",
+    )
+  }
+  {
+    driver: RefNpuDriver::new(name="webnn-navigator"),
+    opts: options,
+    wgpu: None,
+    lost: false,
+    next_tensor_id: 1,
+  }
+}
+
+///|
+pub fn Context::from_wgpu(
+  device : @moonwgpu.Device,
+  options~ : ContextOptions = ContextOptions::new(device_type=Gpu),
+  driver~ : &NpuDriver = RefNpuDriver::new(name="webnn-wgpu"),
+) -> Context {
+  { driver, opts: options, wgpu: Some(device), lost: false, next_tensor_id: 1, }
+}
+
+///|
+pub fn Context::from_driver(
+  driver : &NpuDriver,
+  options~ : ContextOptions = ContextOptions::new(),
+  wgpu_device~ : @moonwgpu.Device? = None,
+) -> Context {
+  { driver, opts: options, wgpu: wgpu_device, lost: false, next_tensor_id: 1, }
+}
+
+///|
+pub fn Context::reference(
+  options~ : ContextOptions = ContextOptions::new(),
+  wgpu_device~ : @moonwgpu.Device? = None,
+) -> Context {
+  {
+    driver: RefNpuDriver::new(),
+    opts: options,
+    wgpu: wgpu_device,
+    lost: false,
+    next_tensor_id: 1,
+  }
+}
+
+///|
+pub fn Context::available(self : Context) -> Bool {
+  !self.lost && self.driver.available()
+}
+
+///|
+pub fn Context::driver_name(self : Context) -> String {
+  self.driver.name()
+}
+
+///|
+pub fn Context::op_support_limits(self : Context) -> OpSupportLimits {
+  self.driver.limits()
+}
+
+///|
+pub fn Context::options(self : Context) -> ContextOptions {
+  self.opts
+}
+
+///|
+pub fn Context::wgpu_device(self : Context) -> @moonwgpu.Device? {
+  self.wgpu
+}
+
+///|
+pub fn Context::is_lost(self : Context) -> Bool {
+  self.lost
+}
+
+///|
+pub fn Context::destroy(self : Context) -> Unit {
+  self.lost = true
+}
+
+///|
+pub fn Context::create_tensor(
+  self : Context,
+  descriptor : TensorDescriptor,
+) -> MlTensor raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  let byte_len = descriptor.byte_length()
+  let id = self.next_tensor_id
+  self.next_tensor_id = self.next_tensor_id + 1
+  {
+    id,
+    descriptor,
+    data: Bytes::make(byte_len, b'\x00'),
+    exported: false,
+    destroyed: false,
+    wgpu_buf: None,
+  }
+}
+
+///|
+pub fn Context::write_tensor(
+  self : Context,
+  tensor : MlTensor,
+  data : Bytes,
+) -> Unit raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  if tensor.destroyed {
+    raise Refused("cannot write to destroyed MlTensor")
+  }
+  if tensor.exported {
+    raise Refused("cannot write to MlTensor already exported to GPU")
+  }
+  if !tensor.descriptor.writable {
+    raise Refused("MlTensor is not writable")
+  }
+  let expected = tensor.descriptor.byte_length()
+  if data.length() != expected {
+    raise Refused(
+      "write_tensor byte length mismatch: expected \{expected}, got \{data.length()}",
+    )
+  }
+  tensor.data = data
+}
+
+///|
+pub fn Context::read_tensor(
+  self : Context,
+  tensor : MlTensor,
+) -> Bytes raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  if tensor.destroyed {
+    raise Refused("cannot read from destroyed MlTensor")
+  }
+  if tensor.exported {
+    raise Refused("cannot read MlTensor currently exported to GPU")
+  }
+  if !tensor.descriptor.readable {
+    raise Refused("MlTensor is not readable")
+  }
+  tensor.data
+}
+
+///|
+pub fn Context::dispatch(
+  self : Context,
+  graph : CompiledGraph,
+  inputs : Map[String, MlTensor],
+  outputs : Map[String, MlTensor],
+) -> Unit raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  self.driver.dispatch(graph, inputs, outputs)
+}
+
+///|
+pub fn Context::export_to_wgpu(
+  self : Context,
+  tensor : MlTensor,
+) -> @moonwgpu.Buffer raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  if tensor.destroyed {
+    raise Refused("cannot export destroyed MlTensor")
+  }
+  if !tensor.descriptor.exportable_to_gpu {
+    raise Refused("MlTensor does not have exportable_to_gpu=true")
+  }
+  if tensor.exported {
+    raise Refused("MlTensor is already exported to GPU")
+  }
+  let device = match self.wgpu {
+    Some(d) => d
+    None => raise Refused("Context has no WGPU device; use Context::from_wgpu")
+  }
+  let raw_len = tensor.descriptor.byte_length()
+  let size = if raw_len < 4 { 4 } else { raw_len }
+  let buf = device.create_buffer(
+    descriptor=@types.BufferDescriptor::new(
+      size~,
+      usage=@types.BufferUsages::storage() |
+        @types.BufferUsages::copy_src() |
+        @types.BufferUsages::copy_dst(),
+    ),
+  ) catch {
+    err => raise Refused(err.message())
+  }
+  let upload_bytes = if raw_len == size {
+    tensor.data
+  } else {
+    let padded = FixedArray::make(size, b'\x00')
+    for i in 0..<raw_len {
+      padded[i] = tensor.data[i]
+    }
+    Bytes::from_array(padded[:])
+  }
+  device.queue().write_buffer(buffer=buf, offset=0, data=upload_bytes) catch {
+    err => raise Refused(err.message())
+  }
+  tensor.exported = true
+  tensor.wgpu_buf = Some(buf)
+  buf
+}
+
+///|
+pub fn Context::from_wgpu_buffer(
+  self : Context,
+  buffer : @moonwgpu.Buffer,
+  descriptor : TensorDescriptor,
+) -> MlTensor raise Refused {
+  if self.lost {
+    raise Refused("context is lost")
+  }
+  let device = match self.wgpu {
+    Some(d) => d
+    None => raise Refused("Context has no WGPU device; use Context::from_wgpu")
+  }
+  let raw_len = descriptor.byte_length()
+  let size = if raw_len < 4 { 4 } else { raw_len }
+  let staging = device.create_buffer(
+    descriptor=@types.BufferDescriptor::new(
+      size~,
+      usage=@types.BufferUsages::copy_dst() | @types.BufferUsages::map_read(),
+    ),
+  ) catch {
+    err => raise Refused(err.message())
+  }
+  let enc = device.create_command_encoder(label="moonwnpu_import")
+  enc.copy_buffer_to_buffer(
+    source=buffer,
+    source_offset=0,
+    destination=staging,
+    destination_offset=0,
+    size~,
+  ) catch {
+    err => raise Refused(err.message())
+  }
+  let cmd = enc.finish() catch { err => raise Refused(err.message()) }
+  device.queue().submit(command_buffers=[cmd]) catch {
+    err => raise Refused(err.message())
+  }
+  staging.map_read() catch {
+    err => raise Refused(err.message())
+  }
+  let mapped = staging.get_mapped_range() catch {
+    err => raise Refused(err.message())
+  }
+  staging.unmap()
+  let bytes = if raw_len == size { mapped } else { mapped[:raw_len].to_owned() }
+  let tensor = self.create_tensor(descriptor)
+  tensor.data = bytes
+  tensor
+}

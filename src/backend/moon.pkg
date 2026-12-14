@@ -1,0 +1,24 @@
+// WebNN / NPU execution backend for moonggml backed by `moonwnpu`.
+import {
+  "moonbitstack/moonwnpu",
+  "moonbitstack/moonggml/tensor",
+  "moonbitstack/moonggml/graph",
+  "moonbitstack/moonggml/backend" @ggml_backend,
+}
+
+import {
+  "moonbitstack/moonggml/cpu",
+  "moonbitstack/moonggml/sched",
+} for "test"
+
+#cfg(target = "native")
+import {
+  "moonbitlang/core/env",
+  "moonbitstack/moonggml/wgpu",
+  "moonbitstack/moonwgpu",
+  "moonbitstack/moonwgpu/hal/vulkan",
+} for "test"
+
+options(
+  targets: { "backend_vulkan_test.mbt": [ "native" ] },
+)

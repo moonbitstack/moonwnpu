@@ -1,0 +1,101 @@
+name: Check and Test
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+  schedule:
+    - cron: "24 2 1,16 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: install-unix
+        if: ${{ runner.os != 'Windows' }}
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+      - name: install-windows
+        if: ${{ runner.os == 'Windows' }}
+        run: |
+          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+          for ($i = 1; $i -le 3; $i++) {
+            try {
+              if (Test-Path "$env:USERPROFILE\.moon\.install") {
+                Remove-Item -Recurse -Force "$env:USERPROFILE\.moon\.install" -ErrorAction SilentlyContinue
+              }
+              irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+              if (Test-Path "$env:USERPROFILE\.moon\bin\moon.exe") { break }
+            } catch {
+              if ($i -eq 3) { throw }
+              Start-Sleep -Seconds 5
+            }
+          }
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: post install
+        run: |
+          moon version --all
+          moon update
+      - name: moon check
+        run: moon check --target all --deny-warn
+      - name: moon build
+        run: moon build --target all
+      - name: moon test (all backends)
+        run: moon test --target all
+      - name: formal proof (moon prove)
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
+          moon prove src/laws
+      - name: examples run
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          moon run src/examples/01-webnn-graph
+      - name: lint (fmt is clean)
+        run: moon fmt --check
+      - name: interfaces are up to date
+        run: |
+          moon info --target all
+          git diff --exit-code -- "*.mbti"
+      - name: the skills are valid
+        if: ${{ runner.os == 'Linux' }}
+        run: pipx run --spec skills-ref agentskills validate docs/skills/moonwnpu
+      - name: the code in the docs compiles
+        if: ${{ runner.os == 'Linux' }}
+        run: python3 scripts/check_snippets.py
+
+  conformance:
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: install system deps (z3 + vulkan lavapipe)
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends z3 libvulkan-dev mesa-vulkan-drivers vulkan-tools
+          vulkaninfo --summary
+      - name: install moonbit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: live Vulkan lavapipe interop and backend conformance
+        env:
+          MOONWNPU_VULKAN_LIVE: "1"
+        run: |
+          moon update
+          moon prove src/laws
+          moon test --target native -p moonbitstack/moonwnpu/backend --deny-warn
