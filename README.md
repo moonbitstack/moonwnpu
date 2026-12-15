@@ -1,4 +1,4 @@
-# Web Neural Network API / Processing Unit Implement of MoonBit
+# moonwnpu
 
 WebNN-aligned NPU graph runtime, `moonwgpu` tensor interop, and `moonggml` execution backend for MoonBit.
 
