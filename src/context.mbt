@@ -41,7 +41,7 @@ pub fn Context::from_wgpu(
 pub fn Context::from_driver(
   driver : &NpuDriver,
   options~ : ContextOptions = ContextOptions::new(),
-  wgpu_device~ : @moonwgpu.Device? = None,
+  wgpu_device? : @moonwgpu.Device,
 ) -> Context {
   { driver, opts: options, wgpu: wgpu_device, lost: false, next_tensor_id: 1, }
 }
@@ -49,7 +49,7 @@ pub fn Context::from_driver(
 ///|
 pub fn Context::reference(
   options~ : ContextOptions = ContextOptions::new(),
-  wgpu_device~ : @moonwgpu.Device? = None,
+  wgpu_device? : @moonwgpu.Device,
 ) -> Context {
   {
     driver: RefNpuDriver::new(),

@@ -1,6 +1,6 @@
 name = "moonbitstack/moonwnpu"
 
-version = "0.0.1"
+version = "0.1.0"
 
 import {
   "moonbitstack/moonwgpu@0.1.2",

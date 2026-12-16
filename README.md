@@ -35,3 +35,7 @@ ctx.dispatch(graph, { "x": in_t }, { "y": out_t })
 let vals = @moonwnpu.f32_from_bytes(ctx.read_tensor(out_t))
 assert_eq(vals.length(), 2)
 ```
+
+## Conformance
+
+WebNN operator semantics, `moonggml` fallback parity, `src/laws` (`moon prove`), and live Vulkan `lavapipe` `moonwgpu` tensor interop are verified in the `conformance` CI job.

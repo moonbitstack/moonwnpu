@@ -48,7 +48,7 @@ pub fn Context::destroy(Self) -> Unit
 pub fn Context::dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -> Unit raise Refused
 pub fn Context::driver_name(Self) -> String
 pub fn Context::export_to_wgpu(Self, MlTensor) -> @moonwgpu.Buffer raise Refused
-pub fn Context::from_driver(&NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device?) -> Self
+pub fn Context::from_driver(&NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -> Self
 pub fn Context::from_navigator(options? : ContextOptions) -> Self raise Refused
 pub fn Context::from_wgpu(@moonwgpu.Device, options? : ContextOptions, driver? : &NpuDriver) -> Self
 pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -> MlTensor raise Refused
@@ -56,7 +56,7 @@ pub fn Context::is_lost(Self) -> Bool
 pub fn Context::op_support_limits(Self) -> OpSupportLimits
 pub fn Context::options(Self) -> ContextOptions
 pub fn Context::read_tensor(Self, MlTensor) -> Bytes raise Refused
-pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device?) -> Self
+pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -> Self
 pub fn Context::wgpu_device(Self) -> @moonwgpu.Device?
 pub fn Context::write_tensor(Self, MlTensor, Bytes) -> Unit raise Refused
 
