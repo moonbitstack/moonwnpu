@@ -1,11 +1,11 @@
 name = "moonbitstack/moonwnpu"
 
-version = "0.1.0"
+version = "0.1.1"
 
 import {
-  "moonbitstack/moonwgpu@0.1.2",
-  "moonbitstack/moonggml@0.1.1",
-  "moonbitstack/moonvar@0.3.3",
+  "moonbitstack/moonwgpu@0.1.4",
+  "moonbitstack/moonggml@0.1.2",
+  "moonbitstack/moonvar@0.3.4",
 }
 
 readme = "README.md"
