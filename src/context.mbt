@@ -96,6 +96,36 @@ pub fn Context::destroy(self : Context) -> Unit {
 }
 
 ///|
+/// Create a reference `Context`, pass it to `f`, and destroy it via `defer`
+/// even if `f` raises.
+#callsite(autofill(loc))
+pub fn[R] with_context(
+  options~ : ContextOptions = ContextOptions::new(),
+  f : (Context) -> R raise,
+  loc~ : SourceLoc,
+) -> R raise {
+  ignore(loc)
+  let ctx = Context::reference(options~)
+  defer ctx.destroy()
+  f(ctx)
+}
+
+///|
+/// Create an `MlTensor`, pass it to `f`, and destroy it via `defer` even if `f` raises.
+#callsite(autofill(loc))
+pub fn[R] Context::with_tensor(
+  self : Context,
+  descriptor : TensorDescriptor,
+  f : (MlTensor) -> R raise,
+  loc~ : SourceLoc,
+) -> R raise {
+  ignore(loc)
+  let tensor = self.create_tensor(descriptor)
+  defer tensor.destroy()
+  f(tensor)
+}
+
+///|
 pub fn Context::create_tensor(
   self : Context,
   descriptor : TensorDescriptor,

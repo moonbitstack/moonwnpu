@@ -33,6 +33,51 @@ pub fn ContextOptions::new(
 }
 
 ///|
+/// Resolve a base `ContextOptions` against flat overrides using `@moonknob` precedence.
+#callsite(autofill(loc))
+pub fn ContextOptions::resolve(
+  config~ : ContextOptions = ContextOptions::new(),
+  device_type? : DeviceType,
+  power_preference? : PowerPreference,
+  wins~ : @moonknob.Wins = Extra,
+  clash~ : @moonknob.OnClash[ContextOptions] = Ignore,
+  loc~ : SourceLoc,
+) -> ContextOptions {
+  let names : Array[String] = []
+  let next_dev = match device_type {
+    Some(v) => {
+      names.push("device_type")
+      match wins {
+        Extra => v
+        Base => config.device_type
+      }
+    }
+    None => config.device_type
+  }
+  let next_pwr = match power_preference {
+    Some(v) => {
+      names.push("power_preference")
+      match wins {
+        Extra => v
+        Base => config.power_preference
+      }
+    }
+    None => config.power_preference
+  }
+  let merged : ContextOptions = {
+    device_type: next_dev,
+    power_preference: next_pwr,
+  }
+  clash.settle(
+    config,
+    merged,
+    names,
+    "ContextOptions::resolve: config and arguments",
+    loc~,
+  )
+}
+
+///|
 #derive(Eq, @debug.Debug)
 pub(all) enum DataType {
   Float32

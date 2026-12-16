@@ -3,6 +3,7 @@ package "moonbitstack/moonwnpu"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
   "moonbitstack/moonwgpu",
 }
 
@@ -12,6 +13,9 @@ pub fn bytes_from_f32(Array[Float]) -> Bytes
 pub fn f32_from_bytes(Bytes) -> Array[Float] raise Refused
 
 pub fn webnn_available() -> Bool
+
+#callsite(autofill(loc))
+pub fn[R] with_context(options? : ContextOptions, (Context) -> R raise, loc~ : SourceLoc) -> R raise
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -58,6 +62,8 @@ pub fn Context::options(Self) -> ContextOptions
 pub fn Context::read_tensor(Self, MlTensor) -> Bytes raise Refused
 pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -> Self
 pub fn Context::wgpu_device(Self) -> @moonwgpu.Device?
+#callsite(autofill(loc))
+pub fn[R] Context::with_tensor(Self, TensorDescriptor, (MlTensor) -> R raise, loc~ : SourceLoc) -> R raise
 pub fn Context::write_tensor(Self, MlTensor, Bytes) -> Unit raise Refused
 
 #derive(Eq, @debug.Debug)
@@ -66,6 +72,8 @@ pub(all) struct ContextOptions {
   power_preference : PowerPreference
 }
 pub fn ContextOptions::new(device_type? : DeviceType, power_preference? : PowerPreference) -> Self
+#callsite(autofill(loc))
+pub fn ContextOptions::resolve(config? : Self, device_type? : DeviceType, power_preference? : PowerPreference, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum DataType {

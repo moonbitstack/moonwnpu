@@ -6,6 +6,7 @@ import {
   "moonbitstack/moonwgpu/types",
   "moonbitstack/moonvar/fixed",
   "moonbitstack/moonvar/slice",
+  "moonbitstack/moonknob",
 }
 
 import {
