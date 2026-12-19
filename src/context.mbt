@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// A WebNN execution context bound to an `NpuDriver` and an optional `moonwgpu` device.
 pub struct Context {
   driver : &NpuDriver
   opts : ContextOptions
@@ -11,6 +12,7 @@ pub struct Context {
 }
 
 ///|
+/// Create a context backed by the runtime's `navigator.ml`, refusing when it is unavailable.
 pub fn Context::from_navigator(
   options~ : ContextOptions = ContextOptions::new(),
 ) -> Context raise Refused {
@@ -29,6 +31,7 @@ pub fn Context::from_navigator(
 }
 
 ///|
+/// Create a context that shares tensors with a `@moonwgpu.Device` for zero-copy export.
 pub fn Context::from_wgpu(
   device : @moonwgpu.Device,
   options~ : ContextOptions = ContextOptions::new(device_type=Gpu),
@@ -38,6 +41,7 @@ pub fn Context::from_wgpu(
 }
 
 ///|
+/// Create a context around a custom `NpuDriver`, optionally attaching a `moonwgpu` device.
 pub fn Context::from_driver(
   driver : &NpuDriver,
   options~ : ContextOptions = ContextOptions::new(),
@@ -47,6 +51,7 @@ pub fn Context::from_driver(
 }
 
 ///|
+/// Create a deterministic reference context backed by `RefNpuDriver`.
 pub fn Context::reference(
   options~ : ContextOptions = ContextOptions::new(),
   wgpu_device? : @moonwgpu.Device,
@@ -61,36 +66,43 @@ pub fn Context::reference(
 }
 
 ///|
+/// Return whether the context is live and its driver is available.
 pub fn Context::available(self : Context) -> Bool {
   !self.lost && self.driver.available()
 }
 
 ///|
+/// Return the name of the bound driver.
 pub fn Context::driver_name(self : Context) -> String {
   self.driver.name()
 }
 
 ///|
+/// Return the operator limits advertised by the bound driver.
 pub fn Context::op_support_limits(self : Context) -> OpSupportLimits {
   self.driver.limits()
 }
 
 ///|
+/// Return the options this context was created with.
 pub fn Context::options(self : Context) -> ContextOptions {
   self.opts
 }
 
 ///|
+/// Return the attached `moonwgpu` device, if any.
 pub fn Context::wgpu_device(self : Context) -> @moonwgpu.Device? {
   self.wgpu
 }
 
 ///|
+/// Return whether the context has been destroyed.
 pub fn Context::is_lost(self : Context) -> Bool {
   self.lost
 }
 
 ///|
+/// Mark the context as lost; subsequent operations refuse.
 pub fn Context::destroy(self : Context) -> Unit {
   self.lost = true
 }
@@ -126,6 +138,7 @@ pub fn[R] Context::with_tensor(
 }
 
 ///|
+/// Allocate a zero-initialized tensor described by `descriptor`.
 pub fn Context::create_tensor(
   self : Context,
   descriptor : TensorDescriptor,
@@ -147,6 +160,7 @@ pub fn Context::create_tensor(
 }
 
 ///|
+/// Write bytes into a writable, non-exported tensor after checking the exact byte length.
 pub fn Context::write_tensor(
   self : Context,
   tensor : MlTensor,
@@ -174,6 +188,7 @@ pub fn Context::write_tensor(
 }
 
 ///|
+/// Read bytes from a readable, non-exported tensor.
 pub fn Context::read_tensor(
   self : Context,
   tensor : MlTensor,
@@ -194,6 +209,7 @@ pub fn Context::read_tensor(
 }
 
 ///|
+/// Execute a compiled graph with the given input and output tensor bindings.
 pub fn Context::dispatch(
   self : Context,
   graph : CompiledGraph,
@@ -207,6 +223,7 @@ pub fn Context::dispatch(
 }
 
 ///|
+/// Export an `exportable_to_gpu` tensor to a `moonwgpu` storage buffer and mark it exported.
 pub fn Context::export_to_wgpu(
   self : Context,
   tensor : MlTensor,
@@ -257,6 +274,7 @@ pub fn Context::export_to_wgpu(
 }
 
 ///|
+/// Import a `moonwgpu` buffer into a new tensor by copying it back through a staging buffer.
 pub fn Context::from_wgpu_buffer(
   self : Context,
   buffer : @moonwgpu.Buffer,

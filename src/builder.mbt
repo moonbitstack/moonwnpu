@@ -2,32 +2,38 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// A graph operand reference carrying its id and descriptor.
 pub struct Operand {
   id : Int32
   descriptor : OperandDescriptor
 }
 
 ///|
+/// Return the operand id.
 pub fn Operand::id(self : Operand) -> Int32 {
   self.id
 }
 
 ///|
+/// Return the operand descriptor.
 pub fn Operand::descriptor(self : Operand) -> OperandDescriptor {
   self.descriptor
 }
 
 ///|
+/// Return the operand shape.
 pub fn Operand::shape(self : Operand) -> Array[Int32] {
   self.descriptor.shape
 }
 
 ///|
+/// Return the operand data type.
 pub fn Operand::data_type(self : Operand) -> DataType {
   self.descriptor.data_type
 }
 
 ///|
+/// Builder that records WebNN operators into a graph for a context.
 pub struct GraphBuilder {
   ctx : Context
   mut next_id : Int32
@@ -37,6 +43,7 @@ pub struct GraphBuilder {
 }
 
 ///|
+/// Create an empty graph builder bound to `ctx`.
 pub fn GraphBuilder::new(ctx : Context) -> GraphBuilder {
   { ctx, next_id: 1, inputs: [], constants: [], nodes: [], }
 }
@@ -49,6 +56,7 @@ fn GraphBuilder::alloc_id(self : GraphBuilder) -> Int32 {
 }
 
 ///|
+/// Declare a named graph input and return its operand.
 pub fn GraphBuilder::input(
   self : GraphBuilder,
   name : String,
@@ -61,6 +69,7 @@ pub fn GraphBuilder::input(
 }
 
 ///|
+/// Add a constant operand, refusing a payload whose length does not match the descriptor.
 pub fn GraphBuilder::constant(
   self : GraphBuilder,
   descriptor : OperandDescriptor,
@@ -110,6 +119,7 @@ fn GraphBuilder::push_unary(
 }
 
 ///|
+/// Record elementwise addition with broadcasting.
 pub fn GraphBuilder::add(
   self : GraphBuilder,
   a : Operand,
@@ -119,6 +129,7 @@ pub fn GraphBuilder::add(
 }
 
 ///|
+/// Record elementwise subtraction with broadcasting.
 pub fn GraphBuilder::sub(
   self : GraphBuilder,
   a : Operand,
@@ -128,6 +139,7 @@ pub fn GraphBuilder::sub(
 }
 
 ///|
+/// Record elementwise multiplication with broadcasting.
 pub fn GraphBuilder::mul(
   self : GraphBuilder,
   a : Operand,
@@ -137,6 +149,7 @@ pub fn GraphBuilder::mul(
 }
 
 ///|
+/// Record elementwise division with broadcasting.
 pub fn GraphBuilder::div(
   self : GraphBuilder,
   a : Operand,
@@ -146,6 +159,7 @@ pub fn GraphBuilder::div(
 }
 
 ///|
+/// Record matrix multiplication, refusing mismatched inner dimensions or rank below two.
 pub fn GraphBuilder::matmul(
   self : GraphBuilder,
   a : Operand,
@@ -182,46 +196,55 @@ pub fn GraphBuilder::matmul(
 }
 
 ///|
+/// Record a rectified linear unit.
 pub fn GraphBuilder::relu(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Relu, x)
 }
 
 ///|
+/// Record a Gaussian error linear unit.
 pub fn GraphBuilder::gelu(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Gelu, x)
 }
 
 ///|
+/// Record a hyperbolic tangent.
 pub fn GraphBuilder::tanh(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Tanh, x)
 }
 
 ///|
+/// Record a logistic sigmoid.
 pub fn GraphBuilder::sigmoid(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Sigmoid, x)
 }
 
 ///|
+/// Record an elementwise exponential.
 pub fn GraphBuilder::exp(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Exp, x)
 }
 
 ///|
+/// Record an elementwise natural logarithm.
 pub fn GraphBuilder::log(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Log, x)
 }
 
 ///|
+/// Record an elementwise negation.
 pub fn GraphBuilder::neg(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Neg, x)
 }
 
 ///|
+/// Record an elementwise square root.
 pub fn GraphBuilder::sqrt(self : GraphBuilder, x : Operand) -> Operand {
   self.push_unary(Sqrt, x)
 }
 
 ///|
+/// Record an elementwise multiplication by a scalar.
 pub fn GraphBuilder::scale(
   self : GraphBuilder,
   x : Operand,
@@ -231,6 +254,7 @@ pub fn GraphBuilder::scale(
 }
 
 ///|
+/// Record a softmax over `axis`, refusing axes outside the operand rank.
 pub fn GraphBuilder::softmax(
   self : GraphBuilder,
   x : Operand,
@@ -245,6 +269,7 @@ pub fn GraphBuilder::softmax(
 }
 
 ///|
+/// Record layer normalization over the last dimension with `epsilon`.
 pub fn GraphBuilder::layer_normalization(
   self : GraphBuilder,
   x : Operand,
@@ -257,6 +282,7 @@ pub fn GraphBuilder::layer_normalization(
 }
 
 ///|
+/// Record a reshape, refusing a new shape with a different element count.
 pub fn GraphBuilder::reshape(
   self : GraphBuilder,
   x : Operand,
@@ -282,6 +308,7 @@ pub fn GraphBuilder::reshape(
 }
 
 ///|
+/// Record a transpose for the given permutation.
 pub fn GraphBuilder::transpose(
   self : GraphBuilder,
   x : Operand,
@@ -318,6 +345,7 @@ pub fn GraphBuilder::transpose(
 }
 
 ///|
+/// Record a sum reduction over `axis`, keeping reduced axes as size one.
 pub fn GraphBuilder::reduce_sum(
   self : GraphBuilder,
   x : Operand,
@@ -347,6 +375,7 @@ pub fn GraphBuilder::reduce_sum(
 }
 
 ///|
+/// Finalize the graph for the named outputs and compile it through the context's driver.
 pub fn GraphBuilder::build(
   self : GraphBuilder,
   outputs : Map[String, Operand],

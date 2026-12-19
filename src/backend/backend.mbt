@@ -9,6 +9,7 @@ pub struct WnpuStorage {
 }
 
 ///|
+/// Wrap an `MlTensor` and its byte length as `moonggml` tensor storage.
 pub fn WnpuStorage::new(
   tensor~ : @moonwnpu.MlTensor,
   byte_len~ : Int32,
@@ -17,6 +18,7 @@ pub fn WnpuStorage::new(
 }
 
 ///|
+/// Return the underlying WebNN tensor.
 pub fn WnpuStorage::ml_tensor(self : WnpuStorage) -> @moonwnpu.MlTensor {
   self.tensor
 }
@@ -45,11 +47,13 @@ pub struct WnpuBackend {
 }
 
 ///|
+/// Create a backend that executes supported subgraphs on `ctx`.
 pub fn WnpuBackend::new(ctx : @moonwnpu.Context) -> WnpuBackend {
   { ctx, tensors: [], }
 }
 
 ///|
+/// Return the underlying WebNN context.
 pub fn WnpuBackend::context(self : WnpuBackend) -> @moonwnpu.Context {
   self.ctx
 }

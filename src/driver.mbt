@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// Open trait implemented by NPU and reference compute backends.
 pub(open) trait NpuDriver {
   fn name(Self) -> String
   fn available(Self) -> Bool
@@ -11,6 +12,7 @@ pub(open) trait NpuDriver {
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub struct RefNpuDriver {
   driver_name : String
   is_available : Bool
@@ -18,6 +20,7 @@ pub struct RefNpuDriver {
 }
 
 ///|
+/// Create a reference driver with a name, availability flag and operator limits.
 pub fn RefNpuDriver::new(
   name~ : String = "ref-npu",
   available~ : Bool = true,
@@ -27,6 +30,7 @@ pub fn RefNpuDriver::new(
 }
 
 ///|
+/// Create an unavailable reference driver, useful for exercising fallback paths.
 pub fn RefNpuDriver::unavailable(
   name~ : String = "ref-npu-unavailable",
 ) -> RefNpuDriver {
@@ -358,21 +362,25 @@ fn eval_reduce_sum(
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub impl NpuDriver for RefNpuDriver with fn name(self) {
   self.driver_name
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub impl NpuDriver for RefNpuDriver with fn available(self) {
   self.is_available
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub impl NpuDriver for RefNpuDriver with fn limits(self) {
   self.op_limits
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub impl NpuDriver for RefNpuDriver with fn compile(self, graph) {
   if !self.is_available {
     raise Refused("driver \"\{self.driver_name}\" is unavailable")
@@ -381,6 +389,7 @@ pub impl NpuDriver for RefNpuDriver with fn compile(self, graph) {
 }
 
 ///|
+/// Deterministic Float32 reference driver used when no hardware NPU is present.
 pub impl NpuDriver for RefNpuDriver with fn dispatch(
   self,
   graph,

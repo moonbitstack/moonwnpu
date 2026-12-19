@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// Preferred compute device class for a WebNN context.
 #derive(Eq, @debug.Debug)
 pub(all) enum DeviceType {
   Npu
@@ -10,6 +11,7 @@ pub(all) enum DeviceType {
 }
 
 ///|
+/// Hint for choosing between power profiles when a device is requested.
 #derive(Eq, @debug.Debug)
 pub(all) enum PowerPreference {
   Default
@@ -18,6 +20,7 @@ pub(all) enum PowerPreference {
 }
 
 ///|
+/// Options describing the preferred device class and power profile.
 #derive(Eq, @debug.Debug)
 pub(all) struct ContextOptions {
   device_type : DeviceType
@@ -25,6 +28,7 @@ pub(all) struct ContextOptions {
 }
 
 ///|
+/// Create context options with the given device type and power preference.
 pub fn ContextOptions::new(
   device_type~ : DeviceType = Npu,
   power_preference~ : PowerPreference = Default,
@@ -78,6 +82,7 @@ pub fn ContextOptions::resolve(
 }
 
 ///|
+/// Element data types supported by WebNN operands and tensors.
 #derive(Eq, @debug.Debug)
 pub(all) enum DataType {
   Float32
@@ -91,6 +96,7 @@ pub(all) enum DataType {
 }
 
 ///|
+/// Return the byte width of one element of this data type.
 pub fn DataType::byte_size(self : DataType) -> Int32 {
   match self {
     Float32 | Int32 | Uint32 => 4
@@ -101,6 +107,7 @@ pub fn DataType::byte_size(self : DataType) -> Int32 {
 }
 
 ///|
+/// Data type and shape of a graph operand.
 #derive(Eq, @debug.Debug)
 pub(all) struct OperandDescriptor {
   data_type : DataType
@@ -108,6 +115,7 @@ pub(all) struct OperandDescriptor {
 }
 
 ///|
+/// Create an operand descriptor, copying the shape array.
 pub fn OperandDescriptor::new(
   data_type~ : DataType,
   shape~ : Array[Int32],
@@ -116,6 +124,7 @@ pub fn OperandDescriptor::new(
 }
 
 ///|
+/// Return the product of the dimensions, refusing negative or overflowing shapes.
 pub fn OperandDescriptor::element_count(
   self : OperandDescriptor,
 ) -> Int32 raise Refused {
@@ -133,6 +142,7 @@ pub fn OperandDescriptor::element_count(
 }
 
 ///|
+/// Return the tensor size in bytes, refusing shapes that overflow Int32.
 pub fn OperandDescriptor::byte_length(
   self : OperandDescriptor,
 ) -> Int32 raise Refused {
@@ -145,6 +155,7 @@ pub fn OperandDescriptor::byte_length(
 }
 
 ///|
+/// Descriptor of an `MlTensor`, including its access and export flags.
 #derive(Eq, @debug.Debug)
 pub(all) struct TensorDescriptor {
   data_type : DataType
@@ -155,6 +166,7 @@ pub(all) struct TensorDescriptor {
 }
 
 ///|
+/// Create a tensor descriptor with the given flags and a copied shape.
 pub fn TensorDescriptor::new(
   data_type~ : DataType,
   shape~ : Array[Int32],
@@ -166,6 +178,7 @@ pub fn TensorDescriptor::new(
 }
 
 ///|
+/// Convert to an operand descriptor with the same data type and shape.
 pub fn TensorDescriptor::to_operand(
   self : TensorDescriptor,
 ) -> OperandDescriptor {
@@ -173,6 +186,7 @@ pub fn TensorDescriptor::to_operand(
 }
 
 ///|
+/// Return the number of elements described by this descriptor.
 pub fn TensorDescriptor::element_count(
   self : TensorDescriptor,
 ) -> Int32 raise Refused {
@@ -180,6 +194,7 @@ pub fn TensorDescriptor::element_count(
 }
 
 ///|
+/// Return the byte length described by this descriptor.
 pub fn TensorDescriptor::byte_length(
   self : TensorDescriptor,
 ) -> Int32 raise Refused {
@@ -187,6 +202,7 @@ pub fn TensorDescriptor::byte_length(
 }
 
 ///|
+/// Supported data types and maximum rank for a category of operators.
 #derive(Eq, @debug.Debug)
 pub(all) struct OpLimits {
   data_types : Array[DataType]
@@ -194,6 +210,7 @@ pub(all) struct OpLimits {
 }
 
 ///|
+/// Create operator limits with default Float32/Float16/Int32 support and rank 8.
 pub fn OpLimits::new(
   data_types~ : Array[DataType] = [Float32, Float16, Int32],
   max_rank~ : Int32 = 8,
@@ -202,6 +219,7 @@ pub fn OpLimits::new(
 }
 
 ///|
+/// Operator support limits reported by an `NpuDriver`.
 #derive(Eq, @debug.Debug)
 pub(all) struct OpSupportLimits {
   preferred_input_layout : String
@@ -215,6 +233,7 @@ pub(all) struct OpSupportLimits {
 }
 
 ///|
+/// Return the default WebNN-style limits: NCHW layout, Float32/Float16 operators, rank 4 softmax and normalization.
 pub fn OpSupportLimits::default_limits() -> OpSupportLimits {
   let common = OpLimits::new()
   {
@@ -233,6 +252,7 @@ pub fn OpSupportLimits::default_limits() -> OpSupportLimits {
 }
 
 ///|
+/// Operator kinds a compiled WebNN graph may contain.
 #derive(Eq, @debug.Debug)
 pub(all) enum OpKind {
   Add
@@ -257,6 +277,7 @@ pub(all) enum OpKind {
 }
 
 ///|
+/// A named graph input and its operand descriptor.
 #derive(Eq, @debug.Debug)
 pub struct GraphInput {
   id : Int32
@@ -265,21 +286,25 @@ pub struct GraphInput {
 }
 
 ///|
+/// Return the operand id assigned to this input.
 pub fn GraphInput::id(self : GraphInput) -> Int32 {
   self.id
 }
 
 ///|
+/// Return the input name used when binding tensors.
 pub fn GraphInput::name(self : GraphInput) -> String {
   self.name
 }
 
 ///|
+/// Return the operand descriptor of this input.
 pub fn GraphInput::descriptor(self : GraphInput) -> OperandDescriptor {
   self.descriptor
 }
 
 ///|
+/// A constant operand and its raw little-endian bytes.
 #derive(Eq, @debug.Debug)
 pub struct GraphConstant {
   id : Int32
@@ -288,21 +313,25 @@ pub struct GraphConstant {
 }
 
 ///|
+/// Return the operand id assigned to this constant.
 pub fn GraphConstant::id(self : GraphConstant) -> Int32 {
   self.id
 }
 
 ///|
+/// Return the operand descriptor of this constant.
 pub fn GraphConstant::descriptor(self : GraphConstant) -> OperandDescriptor {
   self.descriptor
 }
 
 ///|
+/// Return the constant payload bytes.
 pub fn GraphConstant::data(self : GraphConstant) -> Bytes {
   self.data
 }
 
 ///|
+/// One operator node in a compiled graph.
 #derive(Eq, @debug.Debug)
 pub struct GraphNode {
   op : OpKind
@@ -312,26 +341,31 @@ pub struct GraphNode {
 }
 
 ///|
+/// Return the operator executed by this node.
 pub fn GraphNode::op(self : GraphNode) -> OpKind {
   self.op
 }
 
 ///|
+/// Return the operand ids consumed by this node.
 pub fn GraphNode::inputs(self : GraphNode) -> Array[Int32] {
   self.inputs
 }
 
 ///|
+/// Return the operand id produced by this node.
 pub fn GraphNode::output(self : GraphNode) -> Int32 {
   self.output
 }
 
 ///|
+/// Return the output descriptor of this node.
 pub fn GraphNode::descriptor(self : GraphNode) -> OperandDescriptor {
   self.descriptor
 }
 
 ///|
+/// A named graph output and its operand descriptor.
 #derive(Eq, @debug.Debug)
 pub struct GraphOutput {
   id : Int32
@@ -340,21 +374,25 @@ pub struct GraphOutput {
 }
 
 ///|
+/// Return the operand id of this output.
 pub fn GraphOutput::id(self : GraphOutput) -> Int32 {
   self.id
 }
 
 ///|
+/// Return the output name used when binding tensors.
 pub fn GraphOutput::name(self : GraphOutput) -> String {
   self.name
 }
 
 ///|
+/// Return the operand descriptor of this output.
 pub fn GraphOutput::descriptor(self : GraphOutput) -> OperandDescriptor {
   self.descriptor
 }
 
 ///|
+/// A compiled, driver-approved graph ready for dispatch.
 pub struct CompiledGraph {
   inputs : Array[GraphInput]
   constants : Array[GraphConstant]
@@ -364,26 +402,31 @@ pub struct CompiledGraph {
 }
 
 ///|
+/// Return the graph inputs in declaration order.
 pub fn CompiledGraph::inputs(self : CompiledGraph) -> Array[GraphInput] {
   self.inputs
 }
 
 ///|
+/// Return the graph constants in declaration order.
 pub fn CompiledGraph::constants(self : CompiledGraph) -> Array[GraphConstant] {
   self.constants
 }
 
 ///|
+/// Return the operator nodes in topological order.
 pub fn CompiledGraph::nodes(self : CompiledGraph) -> Array[GraphNode] {
   self.nodes
 }
 
 ///|
+/// Return the declared graph outputs.
 pub fn CompiledGraph::outputs(self : CompiledGraph) -> Array[GraphOutput] {
   self.outputs
 }
 
 ///|
+/// Return the name of the driver that compiled this graph.
 pub fn CompiledGraph::driver_name(self : CompiledGraph) -> String {
   self.driver_name
 }

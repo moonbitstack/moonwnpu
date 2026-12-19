@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
+/// Proved law: a positive element count times an element width of one to eight bytes yields a byte length within the same bounds.
 pub fn tensor_byte_length_positive(
   elements : Int32,
   elem_bytes : Int32,
@@ -16,6 +17,7 @@ pub fn tensor_byte_length_positive(
 }
 
 ///|
+/// Proved law: a valid `m x k` by `k x n` matmul produces `m * n` positive elements.
 pub fn matmul_output_shape_conserves(
   m : Int32,
   k_a : Int32,
@@ -34,6 +36,7 @@ pub fn matmul_output_shape_conserves(
 }
 
 ///|
+/// Proved law: an unavailable driver or lost context never supports an operator.
 pub fn unavailable_fallback_zero_offload(
   driver_available : Bool,
   context_lost : Bool,
@@ -50,6 +53,7 @@ pub fn unavailable_fallback_zero_offload(
 }
 
 ///|
+/// Proved law: export is permitted only for exportable, non-exported, non-destroyed tensors.
 pub fn export_flag_exclusive(
   exportable : Bool,
   already_exported : Bool,
