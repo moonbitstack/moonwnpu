@@ -298,7 +298,7 @@
   };
 
   /* ---------- the etched mark ----------
-     One visit in five the W/N ligature carries three etched contact nodes.
+     One visit in five the W/N ligature carries a dashed refractive channel.
      The roll is kept in sessionStorage so a reader sees the same mark across
      the whole visit and never has it change underfoot. */
   const MARK_KEY = "moonwnpu_mark";
@@ -318,7 +318,7 @@
     if (roll !== "etched") return;
     document.querySelectorAll('img[src$="assets/logo.svg"]').forEach((img) => {
       img.src = ETCHED_MARK;
-      if (img.alt) img.alt = "moonwnpu: the W/N ligature, etched at three contact nodes";
+      if (img.alt) img.alt = "moonwnpu: the W/N ligature with a dashed refractive channel";
     });
   };
 

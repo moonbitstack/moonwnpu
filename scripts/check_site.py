@@ -165,7 +165,7 @@ def check_mark() -> None:
         for tag in re.findall(r"<rect[^>]*>", text):
             if 'mask="url(#' not in tag:
                 fail(f"docs/assets/{name}: a plate behind the mark is not this mark")
-        planes = {colour.lower() for colour in re.findall(r'(?:stroke|fill)="(#[0-9a-fA-F]{6})"', text)}
+        planes = {colour.lower() for colour in re.findall(r'(?:stroke|fill|stop-color)="(#[0-9a-fA-F]{6})"', text)}
         if len(planes) < 4:
             fail(f"docs/assets/{name}: {len(planes)} silicon value(s); a cast ribbon needs outline, lip, face and glow")
 

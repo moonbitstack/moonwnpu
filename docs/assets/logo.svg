@@ -12,6 +12,4 @@
   <use href="#wnpu-wn" fill="none" stroke="#e9fbfc" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -2.3)"/>
   <use href="#wnpu-wn" fill="none" stroke="url(#wnpu-silicon)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
   <use href="#wnpu-wn" fill="none" stroke="#f4feff" stroke-opacity="0.9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(-0.6 -0.7)"/>
-  <circle cx="72.4" cy="42.8" r="4.2" fill="#f4feff"/>
-  <circle cx="72.4" cy="42.8" r="1.9" fill="#0d6e7a"/>
 </svg>
