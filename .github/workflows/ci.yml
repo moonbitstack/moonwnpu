@@ -75,6 +75,13 @@ jobs:
       - name: the code in the docs compiles
         if: ${{ runner.os == 'Linux' }}
         run: python3 scripts/check_snippets.py
+      - name: the generated reference and site rules hold
+        if: ${{ runner.os == 'Linux' }}
+        run: |
+          moon info --target all
+          python3 scripts/gen_api.py
+          python3 scripts/check_site.py
+          git -c core.autocrlf=false diff --exit-code
 
   conformance:
     permissions:
