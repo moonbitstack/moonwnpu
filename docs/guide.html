@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guide — moonwnpu</title>
+  <meta name="description" content="A short progressive guide to moonwnpu: build a WebNN graph, move bytes through a tensor, bridge a buffer to moonwgpu, and fall back to moonggml." />
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/silicon.css" />
+  <link rel="stylesheet" href="./styles/wafer.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+  <script src="./scripts/wafer.js"></script>
+  <!-- module aliases: "moonbitstack/moonggml/backend" @ggml_backend -->
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the wafer</a>
+
+  <header class="lintel">
+    <div class="lintel-inner">
+      <a class="brand" href="./" aria-label="moonwnpu home">
+        <img src="./assets/logo.svg" alt="" width="34" height="34" />
+        <span class="brand-word">moonwnpu</span>
+        <span class="brand-seal">SPEC 02</span>
+      </a>
+      <nav class="lintel-nav" aria-label="Primary">
+        <a class="tab" href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a class="tab" href="./guide.html" aria-current="page" data-en="Guide" data-zh="指南">Guide</a>
+        <a class="tab" href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a class="tab" href="./api.html" data-en="API" data-zh="接口">API</a>
+      </nav>
+      <div class="lintel-ctls">
+        <button class="chip" id="q-theme-trigger" type="button" aria-label="Silicon material theme" aria-expanded="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="currentColor" stroke-width="1.4"/><polygon points="8,1 15,8 8,15" fill="currentColor"/></svg>
+          <span id="q-theme-label">Auto</span>
+        </button>
+        <div class="drawer" id="quarry-menu" role="dialog" aria-label="Silicon theme and timezone">
+          <span class="drawer-label" data-en="Silicon material" data-zh="硅晶材质">Silicon material</span>
+          <div class="drawer-grid">
+            <button class="chip" type="button" data-theme-opt="system" data-en="Auto" data-zh="随系统">Auto</button>
+            <button class="chip" type="button" data-theme-opt="light" data-en="Porcelain" data-zh="冰青瓷">Porcelain</button>
+            <button class="chip" type="button" data-theme-opt="dark" data-en="Obsidian" data-zh="黑曜硅">Obsidian</button>
+            <button class="chip" type="button" data-theme-opt="scheduled" data-en="Timed" data-zh="按时">Timed</button>
+          </div>
+          <span class="drawer-label" data-en="Timezone" data-zh="时区">Timezone</span>
+          <select class="tz" id="q-tz" aria-label="Timezone"></select>
+        </div>
+        <button class="chip" id="lang-toggle" type="button">中文</button>
+        <a class="chip" href="https://github.com/moonbitstack/moonwnpu" aria-label="GitHub repository" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet" id="main">
+    <section class="mass pagehead">
+      <div>
+        <span class="micro" data-en="Sheet 02 · Field notes" data-zh="图幅 02 · 现场笔记">Sheet 02 · Field notes</span>
+        <h1 data-en="Four etches to a running graph" data-zh="四道蚀刻跑通整图">Four etches to a running graph</h1>
+        <p data-en="A graph over a reference context, bytes that cross a tensor gate, a buffer shared with a GPU device, and a subgraph that falls back without a sound. Every block below runs as written, and the notes state what it prints." data-zh="先在参考上下文上建一张图，再让字节穿过张量闸门，把缓冲区共享给 GPU 设备，最后让子图无声回落。下面每段代码都能按原样运行，注记给出实际输出。">A graph over a reference context, bytes that cross a tensor gate, a buffer shared with a GPU device, and a subgraph that falls back without a sound. Every block below runs as written, and the notes state what it prints.</p>
+      </div>
+      <div class="pagehead-aside">
+        <b>04</b>
+        <span data-en="etches · 12 min" data-zh="蚀刻 · 12 分钟">etches · 12 min</span>
+      </div>
+    </section>
+
+    <div class="docgrid">
+      <aside class="rail" aria-label="Sections">
+        <span class="rail-title" data-en="Sections" data-zh="章节">Sections</span>
+        <a href="#q-graph"><b>01</b><span data-en="A context and a graph" data-zh="上下文与整图">A context and a graph</span></a>
+        <a href="#q-tensor"><b>02</b><span data-en="Bytes through a tensor" data-zh="字节穿过张量">Bytes through a tensor</span></a>
+        <a href="#q-gpu"><b>03</b><span data-en="The GPU bridge" data-zh="GPU 桥接">The GPU bridge</span></a>
+        <a href="#q-fallback"><b>04</b><span data-en="The automatic fallback" data-zh="自动回落">The automatic fallback</span></a>
+        <a href="#q-runs"><b>05</b><span data-en="Where the same rules hold" data-zh="同一套规则之处">Where the same rules hold</span></a>
+        <a href="./api.html"><b>06</b><span data-en="The full reference" data-zh="完整接口">The full reference</span></a>
+      </aside>
+
+      <div class="stack">
+        <article class="mass slab" id="q-graph">
+          <header class="slab-head">
+            <span class="slab-num">01</span>
+            <h2 data-en="A context and a graph" data-zh="上下文与整图">A context and a graph</h2>
+          </header>
+          <p data-en="A context names the driver that will execute the work. <code>Context::reference()</code> binds the deterministic <code>ref-npu</code> driver, so the same program runs on a laptop, in CI without an accelerator, and in the browser. The builder records inputs, constants and operators, then <code>build</code> hands a compiled graph to the driver." data-zh="上下文指定执行这张图的驱动。<code>Context::reference()</code> 绑定确定性的 <code>ref-npu</code> 驱动，因此同一段程序能在笔记本、无加速卡的 CI 与浏览器里运行。构建器记录输入、常量与算子，随后 <code>build</code> 把编译后的图交给驱动。">A context names the driver that will execute the work. Context::reference() binds the deterministic ref-npu driver, so the same program runs on a laptop, in CI without an accelerator, and in the browser. The builder records inputs, constants and operators, then build hands a compiled graph to the driver.</p>
+          <pre class="trough trough--code" data-lang="mbt">test {
+  let ctx = @moonwnpu.Context::reference()
+  let b = @moonwnpu.GraphBuilder::new(ctx)
+  let x = b.input(
+    "x",
+    @moonwnpu.OperandDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[1, 2],
+    ),
+  )
+  let w = b.constant(
+    @moonwnpu.OperandDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[2, 2],
+    ),
+    @moonwnpu.bytes_from_f32([1.0F, 0.0F, 0.0F, 2.0F]),
+  )
+  let bias = b.constant(
+    @moonwnpu.OperandDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[1, 2],
+    ),
+    @moonwnpu.bytes_from_f32([0.5F, -1.0F]),
+  )
+  let y = b.softmax(b.gelu(b.add(b.matmul(x, w), bias)))
+  let graph = b.build({ "y": y })
+  assert_eq(graph.driver_name(), "ref-npu")
+  assert_eq(graph.nodes().length(), 4)
+  assert_eq(graph.nodes()[0].op(), @moonwnpu.MatMul)
+
+  let in_t = ctx.create_tensor(
+    @moonwnpu.TensorDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[1, 2],
+    ),
+  )
+  let out_t = ctx.create_tensor(
+    @moonwnpu.TensorDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[1, 2],
+    ),
+  )
+  ctx.write_tensor(in_t, @moonwnpu.bytes_from_f32([1.0F, 1.0F]))
+  ctx.dispatch(graph, { "x": in_t }, { "y": out_t })
+  let out = @moonwnpu.f32_from_bytes(ctx.read_tensor(out_t))
+  assert_eq(out, [0.6360775F, 0.36392248F])
+}</pre>
+          <p class="slab-note"><b data-en="Output" data-zh="输出">Output</b> · driver → <code>"ref-npu"</code> · nodes → <code>4</code> · first op → <code>MatMul</code> · y → <code>[0.6360775, 0.36392248]</code></p>
+        </article>
+
+        <article class="mass slab" id="q-tensor">
+          <header class="slab-head">
+            <span class="slab-num">02</span>
+            <h2 data-en="Bytes through a tensor" data-zh="字节穿过张量">Bytes through a tensor</h2>
+          </header>
+          <p data-en="A <code>TensorDescriptor</code> fixes the data type, shape and the three gates: readable, writable and exportable to a GPU. Writes must match the byte length exactly, and a destroyed tensor refuses further work. The round trip is therefore assertable rather than eyeballed." data-zh="<code>TensorDescriptor</code> 固定数据类型、形状与三道闸门：可读、可写、可导出到 GPU。写入必须与字节长度完全一致，已销毁的张量会拒绝后续操作，因此往返结果可以直接断言。">A TensorDescriptor fixes the data type, shape and the three gates: readable, writable and exportable to a GPU. Writes must match the byte length exactly, and a destroyed tensor refuses further work. The round trip is therefore assertable rather than eyeballed.</p>
+          <pre class="trough trough--code" data-lang="mbt">test {
+  let ctx = @moonwnpu.Context::reference()
+  let desc = @moonwnpu.TensorDescriptor::new(
+    data_type=@moonwnpu.Float32,
+    shape=[2, 2],
+    exportable_to_gpu=true,
+  )
+  assert_eq(desc.element_count(), 4)
+  assert_eq(desc.byte_length(), 16)
+  let t = ctx.create_tensor(desc)
+  ctx.write_tensor(
+    t,
+    @moonwnpu.bytes_from_f32([1.0F, -2.0F, 3.5F, 0.25F]),
+  )
+  assert_eq(t.is_exported(), false)
+  assert_eq(t.is_destroyed(), false)
+  let got = @moonwnpu.f32_from_bytes(ctx.read_tensor(t))
+  assert_eq(got, [1.0F, -2.0F, 3.5F, 0.25F])
+  let short_write = try {
+    ctx.write_tensor(t, @moonwnpu.bytes_from_f32([1.0F]))
+    false
+  } catch {
+    @moonwnpu.Refused(_) => true
+  }
+  assert_true(short_write)
+  t.destroy()
+  assert_eq(t.is_destroyed(), true)
+}</pre>
+          <p class="slab-note"><b data-en="Output" data-zh="输出">Output</b> · elements → <code>4</code> · bytes → <code>16</code> · round trip → <code>[1, -2, 3.5, 0.25]</code> · short write → <code>Refused</code></p>
+        </article>
+
+        <article class="mass slab" id="q-gpu">
+          <header class="slab-head">
+            <span class="slab-num">03</span>
+            <h2 data-en="The GPU bridge" data-zh="GPU 桥接">The GPU bridge</h2>
+          </header>
+          <p data-en="When a <code>moonwgpu.Device</code> is attached, a tensor marked <code>exportable_to_gpu</code> can cross to a storage buffer and back. The host bytes stay readable through the returned <code>Buffer</code>; until a device is attached, the same call refuses with the reason." data-zh="绑定 <code>moonwgpu.Device</code> 后，带 <code>exportable_to_gpu</code> 标记的张量可以跨越到存储缓冲再导回。通过返回的 <code>Buffer</code> 可读回字节；尚未绑定设备时，同一调用会给出明确拒绝。">When a moonwgpu.Device is attached, a tensor marked exportable_to_gpu can cross to a storage buffer and back. The host bytes stay readable through the returned Buffer; until a device is attached, the same call refuses with the reason.</p>
+          <pre class="trough trough--code" data-lang="mbt">test {
+  let mem = @memory.Backend::new()
+  let device = @moonwgpu.Instance::new(backend=mem)
+    .request_adapter()
+    .request_device()
+  let ctx = @moonwnpu.Context::from_wgpu(device)
+  let t = ctx.create_tensor(
+    @moonwnpu.TensorDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[2],
+      exportable_to_gpu=true,
+    ),
+  )
+  ctx.write_tensor(t, @moonwnpu.bytes_from_f32([1.5F, -2.5F]))
+  let buf = ctx.export_to_wgpu(t)
+  assert_eq(t.is_exported(), true)
+  let imported = ctx.from_wgpu_buffer(
+    buf,
+    @moonwnpu.TensorDescriptor::new(
+      data_type=@moonwnpu.Float32,
+      shape=[2],
+    ),
+  )
+  let back = @moonwnpu.f32_from_bytes(ctx.read_tensor(imported))
+  assert_eq(back, [1.5F, -2.5F])
+  let double_export = try {
+    ignore(ctx.export_to_wgpu(t))
+    false
+  } catch {
+    @moonwnpu.Refused(_) => true
+  }
+  assert_true(double_export)
+}</pre>
+          <p class="slab-note"><b data-en="Output" data-zh="输出">Output</b> · exported → <code>true</code> · imported → <code>[1.5, -2.5]</code> · second export → <code>Refused</code></p>
+        </article>
+
+        <article class="mass slab" id="q-fallback">
+          <header class="slab-head">
+            <span class="slab-num">04</span>
+            <h2 data-en="The automatic fallback" data-zh="自动回落">The automatic fallback</h2>
+          </header>
+          <p data-en="<code>WnpuBackend</code> plugs into a <code>moonggml</code> scheduler as one backend among several. It lowers the contiguous prefix it supports into a compiled graph and leaves the rest, here the unsupported <code>argmax</code>, to the CPU backend. When the NPU driver is unavailable, the split places the whole graph on the CPU backend and the outputs still agree." data-zh="<code>WnpuBackend</code> 作为多个后端之一接入 <code>moonggml</code> 调度器：把受支持的连续前段下降为编译图，其余部分（这里是未支持的 <code>argmax</code>）交给 CPU 后端。NPU 驱动不可用时，切分会把整张图放到 CPU 后端，输出仍然一致。">WnpuBackend plugs into a moonggml scheduler as one backend among several. It lowers the contiguous prefix it supports into a compiled graph and leaves the rest, here the unsupported argmax, to the CPU backend. When the NPU driver is unavailable, the split places the whole graph on the CPU backend and the outputs still agree.</p>
+          <pre class="trough trough--code" data-lang="mbt">test {
+  let build = fn() -> (@graph.Graph, @tensor.Tensor, @tensor.Tensor) raise @tensor.Refused {
+    let gc = @graph.Ctx::new()
+    let a = gc.input(
+      @tensor.Tensor::from_f32(ne=[3, 2], data=[
+        1.0F, 0.5F, -0.5F, 0.25F, 1.5F, 0.0F,
+      ]),
+    )
+    let b = gc.input(
+      @tensor.Tensor::from_f32(ne=[3, 2], data=[
+        0.5F, 1.0F, -1.0F, 2.0F, -0.5F, 0.25F,
+      ]),
+    )
+    let bias = gc.input(
+      @tensor.Tensor::from_f32(ne=[2, 2], data=[
+        0.1F, -0.2F, 0.3F, 0.4F,
+      ]),
+    )
+    let probs = gc.output(
+      gc.soft_max(gc.gelu(gc.add(gc.mul_mat(a, b), bias)), scale=1.0F),
+    )
+    let top = gc.output(gc.argmax(probs))
+    (gc.graph(), probs, top)
+  }
+  let wnpu : &@ggml_backend.Backend = @backend.WnpuBackend::new(
+    @moonwnpu.Context::reference(),
+  )
+  let cpu : &@ggml_backend.Backend = @cpu.cpu
+  let (g, probs, top) = build()
+  let sched = @sched.Sched::fresh(backends=[wnpu, cpu])
+  let slices = sched.split(graph=g)
+  assert_eq(slices.length(), 2)
+  assert_eq(slices[0].backend().name(), "wnpu")
+  assert_eq(slices[1].backend().name(), "cpu")
+  assert_eq(slices[1].first(), 4)
+  sched.compute(graph=g)
+  let got = @tensor.Tensor::of_bytes(
+    dtype=@tensor.F32,
+    ne=probs.ne(),
+    bytes=sched.read_back(probs),
+  ).to_f32()
+  let got_top = @tensor.Tensor::of_bytes(
+    dtype=@tensor.I32,
+    ne=top.ne(),
+    bytes=sched.read_back(top),
+  ).to_i32()
+  assert_eq(got.length(), 4)
+  assert_eq(got_top.length(), 1)
+
+  let off : &@ggml_backend.Backend = @backend.WnpuBackend::new(
+    @moonwnpu.Context::from_driver(
+      @moonwnpu.RefNpuDriver::unavailable(),
+    ),
+  )
+  let (g2, probs2, top2) = build()
+  let s2 = @sched.Sched::fresh(backends=[off, cpu])
+  let slices2 = s2.split(graph=g2)
+  assert_eq(slices2.length(), 1)
+  assert_eq(slices2[0].backend().name(), "cpu")
+  s2.compute(graph=g2)
+  let fb = @tensor.Tensor::of_bytes(
+    dtype=@tensor.F32,
+    ne=probs2.ne(),
+    bytes=s2.read_back(probs2),
+  ).to_f32()
+  for i in 0..<got.length() {
+    assert_true((got[i] - fb[i]).abs() < 1.0e-4F)
+  }
+}</pre>
+          <p class="slab-note"><b data-en="Output" data-zh="输出">Output</b> · slices → <code>[wnpu 0..4, cpu 4..5]</code> · unavailable slices → <code>[cpu 0..5]</code> · probs → <code>[0.549142, 0.450858, 0.8567918, 0.14320822]</code> · argmax → <code>[0]</code> · max delta → <code>2.98e-08</code></p>
+        </article>
+
+        <article class="mass slab" id="q-runs">
+          <header class="slab-head">
+            <span class="slab-num">05</span>
+            <h2 data-en="Where the same rules hold" data-zh="同一套规则之处">Where the same rules hold</h2>
+          </header>
+          <p data-en="The library is split by responsibility rather than by target, so every package compiles and runs its tests on wasm, wasm-gc, js and native." data-zh="本库按职责而非目标拆分，因此每个子包都在 wasm、wasm-gc、js 与 native 上编译并通过测试。">The library is split by responsibility rather than by target, so every package compiles and runs its tests on wasm, wasm-gc, js and native.</p>
+          <div class="ledger-sheet">
+            <div class="ledger-row"><span data-en="Package" data-zh="子包">Package</span><span data-en="What it answers" data-zh="它负责什么">What it answers</span></div>
+            <div class="ledger-row"><code>moonbitstack/moonwnpu</code><span data-en="Context, tensors, graph builder, compiled graph, driver seam and the GPU bridge" data-zh="上下文、张量、图构建器、编译图、驱动接口与 GPU 桥接">Context, tensors, graph builder, compiled graph, driver seam and the GPU bridge</span></div>
+            <div class="ledger-row"><code>moonbitstack/moonwnpu/backend</code><span data-en="WnpuBackend and WnpuStorage: the moonggml backend contract over WebNN graphs" data-zh="WnpuBackend 与 WnpuStorage：WebNN 整图之上的 moonggml 后端契约">WnpuBackend and WnpuStorage: the moonggml backend contract over WebNN graphs</span></div>
+            <div class="ledger-row"><code>moonbitstack/moonwnpu/laws</code><span data-en="Proved invariants for byte lengths, matmul shapes, fallback eligibility and export flags" data-zh="字节长度、矩阵形状、回落资格与导出标志的形式化不变量">Proved invariants for byte lengths, matmul shapes, fallback eligibility and export flags</span></div>
+          </div>
+          <p class="slab-note" data-en="The same suite runs on wasm, wasm-gc, js and native; counts live in the repository rather than being quoted here." data-zh="同一套用例在 wasm、wasm-gc、js 与 native 上运行；条数以仓库为准，不在页面上复述。">The same suite runs on wasm, wasm-gc, js and native; counts live in the repository rather than being quoted here.</p>
+        </article>
+
+        <nav class="pager" aria-label="Next">
+          <a class="chip" href="./" data-en="← Wafer" data-zh="← 晶圆">← Wafer</a>
+          <a class="chip chip--accent" href="./api.html" data-en="The full reference →" data-zh="完整接口 →">The full reference →</a>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <footer class="plinth">
+    <div class="plinth-inner">
+      <span>moonwnpu · Apache-2.0 · W3C WebNN</span>
+      <div class="plinth-links">
+        <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a href="./api.html" data-en="API" data-zh="接口">API</a>
+        <a href="https://mooncakes.io/docs/moonbitstack/moonwnpu">mooncakes.io</a>
+        <a href="https://github.com/moonbitstack/moonwnpu">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

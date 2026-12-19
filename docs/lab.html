@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lab — moonwnpu</title>
+  <meta name="description" content="The moonwnpu live bench: adjust inputs and compare the WebNN graph descriptor, the NPU or GPU binding path, and the automatic moonggml fallback trace from the compiled library." />
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/silicon.css" />
+  <link rel="stylesheet" href="./styles/wafer.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+  <script src="./scripts/wafer.js"></script>
+  <script type="module" src="./scripts/lab.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the wafer</a>
+
+  <header class="lintel">
+    <div class="lintel-inner">
+      <a class="brand" href="./" aria-label="moonwnpu home">
+        <img src="./assets/logo.svg" alt="" width="34" height="34" />
+        <span class="brand-word">moonwnpu</span>
+        <span class="brand-seal">SPEC 02</span>
+      </a>
+      <nav class="lintel-nav" aria-label="Primary">
+        <a class="tab" href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a class="tab" href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a class="tab" href="./lab.html" aria-current="page" data-en="Lab" data-zh="实验台">Lab</a>
+        <a class="tab" href="./api.html" data-en="API" data-zh="接口">API</a>
+      </nav>
+      <div class="lintel-ctls">
+        <button class="chip" id="q-theme-trigger" type="button" aria-label="Silicon material theme" aria-expanded="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="currentColor" stroke-width="1.4"/><polygon points="8,1 15,8 8,15" fill="currentColor"/></svg>
+          <span id="q-theme-label">Auto</span>
+        </button>
+        <div class="drawer" id="quarry-menu" role="dialog" aria-label="Silicon theme and timezone">
+          <span class="drawer-label" data-en="Silicon material" data-zh="硅晶材质">Silicon material</span>
+          <div class="drawer-grid">
+            <button class="chip" type="button" data-theme-opt="system" data-en="Auto" data-zh="随系统">Auto</button>
+            <button class="chip" type="button" data-theme-opt="light" data-en="Porcelain" data-zh="冰青瓷">Porcelain</button>
+            <button class="chip" type="button" data-theme-opt="dark" data-en="Obsidian" data-zh="黑曜硅">Obsidian</button>
+            <button class="chip" type="button" data-theme-opt="scheduled" data-en="Timed" data-zh="按时">Timed</button>
+          </div>
+          <span class="drawer-label" data-en="Timezone" data-zh="时区">Timezone</span>
+          <select class="tz" id="q-tz" aria-label="Timezone"></select>
+        </div>
+        <button class="chip" id="lang-toggle" type="button">中文</button>
+        <a class="chip" href="https://github.com/moonbitstack/moonwnpu" aria-label="GitHub repository" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet" id="main">
+    <section class="mass pagehead">
+      <div>
+        <span class="micro" data-en="Sheet 03 · The wafer bench" data-zh="图幅 03 · 晶圆实验台">Sheet 03 · The wafer bench</span>
+        <h1 data-en="One graph, three paths" data-zh="一张图，三条路径">One graph, three paths</h1>
+        <p data-en="The library is compiled to JavaScript in the page. Move the input gauges or pick a scenario: the three panels show the graph descriptor, the binding path and the execution trace returned by the compiled runtime." data-zh="本库在这里被现编为 JavaScript。拨动输入滑轨或切换场景，三个面板会同步给出编译产物返回的图描述符、绑定路径与执行轨迹。">The library is compiled to JavaScript in the page. Move the input gauges or pick a scenario: the three panels show the graph descriptor, the binding path and the execution trace returned by the compiled runtime.</p>
+      </div>
+      <div class="pagehead-aside">
+        <b>04</b>
+        <span data-en="scenarios · live engine" data-zh="场景 · 实编引擎">scenarios · live engine</span>
+      </div>
+    </section>
+
+    <div class="docgrid lab-grid">
+      <aside class="rail" aria-label="Sections">
+        <span class="rail-title" data-en="On this bench" data-zh="实验台目录">On this bench</span>
+        <a href="#gauges"><b>01</b><span data-en="Input gauges" data-zh="输入滑轨">Input gauges</span></a>
+        <a href="#bench-cases"><b>02</b><span data-en="Scenarios" data-zh="场景选择">Scenarios</span></a>
+        <a href="#lab"><b>03</b><span data-en="Descriptor · binding · trace" data-zh="描述符 · 绑定 · 轨迹">Descriptor · binding · trace</span></a>
+        <a href="./guide.html"><b>04</b><span data-en="The guided tour" data-zh="递进指南">The guided tour</span></a>
+        <a href="./api.html"><b>05</b><span data-en="The full reference" data-zh="完整接口">The full reference</span></a>
+      </aside>
+
+      <div class="stack lab-stack">
+        <section class="bench-racks" id="gauges">
+          <div class="mass gauge-panel">
+            <div class="gauge-kicker">
+              <span class="micro micro--bare" data-en="Input tensor x : f32[1, 2]" data-zh="输入张量 x : f32[1, 2]">Input tensor x : f32[1, 2]</span>
+              <h2 data-en="Turn the input" data-zh="拨动输入">Turn the input</h2>
+            </div>
+            <div class="gauges">
+              <label class="gauge">
+                <span class="gauge-label"><span>x[0]</span><output data-out="x0">1.00</output></span>
+                <input type="range" data-gauge="x0" min="-2" max="2" step="0.25" value="1" aria-label="x[0]" />
+                <span class="gauge-scale"><span>-2.00</span><span>0.00</span><span>2.00</span></span>
+              </label>
+              <label class="gauge">
+                <span class="gauge-label"><span>x[1]</span><output data-out="x1">1.00</output></span>
+                <input type="range" data-gauge="x1" min="-2" max="2" step="0.25" value="1" aria-label="x[1]" />
+                <span class="gauge-scale"><span>-2.00</span><span>0.00</span><span>2.00</span></span>
+              </label>
+            </div>
+            <div class="lab-actions">
+              <button class="chip" type="button" data-preset data-x0="1" data-x1="1" data-en="Balanced" data-zh="均衡">Balanced</button>
+              <button class="chip" type="button" data-preset data-x0="0" data-x1="2" data-en="Cold" data-zh="偏冷">Cold</button>
+              <button class="chip" type="button" data-preset data-x0="-1.5" data-x1="1.5" data-en="Skewed" data-zh="偏斜">Skewed</button>
+              <button class="chip" type="button" data-preset data-x0="1.75" data-x1="-1.25" data-en="Inverted" data-zh="反转">Inverted</button>
+            </div>
+          </div>
+
+          <div class="mass bench-facts">
+            <span class="micro micro--bare" data-en="What runs where" data-zh="各部分在哪里运行">What runs where</span>
+            <h2 data-en="Compiled, not imitated" data-zh="真实编译，而非仿写">Compiled, not imitated</h2>
+            <div class="fact-row"><span data-en="Browser example" data-zh="浏览器示例">Browser example</span><code>src/examples/browser</code></div>
+            <div class="fact-row"><span data-en="Compiled engine" data-zh="编译产物">Compiled engine</span><code>docs/engine/moonwnpu.js</code></div>
+            <div class="fact-row"><span data-en="Exported entry" data-zh="导出入口">Exported entry</span><code>run_lab(scenario, x0, x1)</code></div>
+            <div class="fact-row"><span data-en="Reference driver" data-zh="参考驱动">Reference driver</span><code>ref-npu</code></div>
+            <p class="bench-note" data-en="Nothing on this page reimplements graph logic. The controls call <b>run_lab</b> from the JavaScript build of the library and render the JSON it returns." data-zh="本页没有重写任何图逻辑。所有控件都调用本库 JavaScript 构建导出的 <b>run_lab</b>，并渲染它返回的 JSON。">Nothing on this page reimplements graph logic. The controls call <b>run_lab</b> from the JavaScript build of the library and render the JSON it returns.</p>
+          </div>
+        </section>
+
+        <section class="lab-root" id="lab" data-default-case="mlp">
+          <div class="floor-head" id="bench-cases">
+            <div>
+              <span class="micro" data-en="Scenario rack · choose a path" data-zh="场景机架 · 选择路径">Scenario rack · choose a path</span>
+              <h2 data-en="Compare the three readouts" data-zh="对照三组读数">Compare the three readouts</h2>
+            </div>
+            <div class="triggers" role="group" aria-label="Bench scenarios">
+              <button class="chip" type="button" data-case="mlp" aria-pressed="true" data-en="01 WebNN graph" data-zh="01 WebNN 图">01 WebNN graph</button>
+              <button class="chip" type="button" data-case="binding" data-en="02 NPU / GPU binding" data-zh="02 NPU / GPU 绑定">02 NPU / GPU binding</button>
+              <button class="chip" type="button" data-case="fallback" data-en="03 moonggml fallback" data-zh="03 moonggml 回落">03 moonggml fallback</button>
+              <button class="chip" type="button" data-case="refusal" data-en="04 Refusal path" data-zh="04 拒绝路径">04 Refusal path</button>
+            </div>
+          </div>
+
+          <div class="legend-strip" aria-hidden="true">
+            <span class="legend-step"><b>01</b><span data-en="Compile · descriptor" data-zh="编译 · 描述符">Compile · descriptor</span></span>
+            <span class="legend-step"><b>02</b><span data-en="Bind · device path" data-zh="绑定 · 设备路径">Bind · device path</span></span>
+            <span class="legend-step"><b>03</b><span data-en="Execute · trace" data-zh="执行 · 轨迹">Execute · trace</span></span>
+          </div>
+
+          <div class="mass floor-body floor-body--three">
+            <div class="trough-wrap">
+              <p class="trough-cap"><span data-en="graph descriptor" data-zh="图描述符">graph descriptor</span> <b>· compiledgraph</b></p>
+              <pre class="trough trough--code" data-role="descriptor" data-nocheck></pre>
+            </div>
+            <div class="trough-wrap">
+              <p class="trough-cap"><span data-en="binding path" data-zh="绑定路径">binding path</span> <b>· context</b></p>
+              <pre class="trough trough--out" data-role="binding" data-nocheck></pre>
+            </div>
+            <div class="trough-wrap">
+              <p class="trough-cap"><span data-en="execution trace" data-zh="执行轨迹">execution trace</span> <b>· live</b></p>
+              <pre class="trough trough--out" data-role="trace" data-nocheck></pre>
+            </div>
+          </div>
+
+          <div class="lab-live">
+            <span class="stamp" data-role="stamp" hidden>Executed</span>
+            <p data-role="clause" data-en="The reference context records a four-node MLP graph, reports its descriptor, runs the dispatch and exposes the missing GPU attachment on export." data-zh="参考上下文记录四节点 MLP 图，输出图描述符，执行 dispatch，并在导出时暴露尚未绑定 GPU 设备的事实。">The reference context records a four-node MLP graph, reports its descriptor, runs the dispatch and exposes the missing GPU attachment on export.</p>
+          </div>
+        </section>
+
+        <nav class="pager" aria-label="Next">
+          <a class="chip" href="./guide.html" data-en="← Guide" data-zh="← 指南">← Guide</a>
+          <a class="chip chip--accent" href="./api.html" data-en="The full reference →" data-zh="完整接口 →">The full reference →</a>
+        </nav>
+      </div>
+    </div>
+  </main>
+
+  <footer class="plinth">
+    <div class="plinth-inner">
+      <span>moonwnpu · Apache-2.0 · W3C WebNN</span>
+      <div class="plinth-links">
+        <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a href="./api.html" data-en="API" data-zh="接口">API</a>
+        <a href="https://mooncakes.io/docs/moonbitstack/moonwnpu">mooncakes.io</a>
+        <a href="https://github.com/moonbitstack/moonwnpu">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

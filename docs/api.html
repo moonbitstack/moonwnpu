@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API reference — moonwnpu</title>
+  <meta name="description" content="Every public declaration of moonwnpu, generated from pkg.generated.mbti and the documentation comments in the source." />
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/silicon.css" />
+  <link rel="stylesheet" href="./styles/wafer.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+  <script src="./scripts/wafer.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the wafer</a>
+
+  <header class="lintel">
+    <div class="lintel-inner">
+      <a class="brand" href="./" aria-label="moonwnpu home">
+        <img src="./assets/logo.svg" alt="" width="34" height="34" />
+        <span class="brand-word">moonwnpu</span>
+        <span class="brand-seal">SPEC 02</span>
+      </a>
+      <nav class="lintel-nav" aria-label="Primary">
+        <a class="tab" href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a class="tab" href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a class="tab" href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a class="tab" href="./api.html" aria-current="page" data-en="API" data-zh="接口">API</a>
+      </nav>
+      <div class="lintel-ctls">
+        <button class="chip" id="q-theme-trigger" type="button" aria-label="Silicon material theme" aria-expanded="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="currentColor" stroke-width="1.4"/><polygon points="8,1 15,8 8,15" fill="currentColor"/></svg>
+          <span id="q-theme-label">Auto</span>
+        </button>
+        <div class="drawer" id="quarry-menu" role="dialog" aria-label="Silicon theme and timezone">
+          <span class="drawer-label" data-en="Silicon material" data-zh="硅晶材质">Silicon material</span>
+          <div class="drawer-grid">
+            <button class="chip" type="button" data-theme-opt="system" data-en="Auto" data-zh="随系统">Auto</button>
+            <button class="chip" type="button" data-theme-opt="light" data-en="Porcelain" data-zh="冰青瓷">Porcelain</button>
+            <button class="chip" type="button" data-theme-opt="dark" data-en="Obsidian" data-zh="黑曜硅">Obsidian</button>
+            <button class="chip" type="button" data-theme-opt="scheduled" data-en="Timed" data-zh="按时">Timed</button>
+          </div>
+          <span class="drawer-label" data-en="Timezone" data-zh="时区">Timezone</span>
+          <select class="tz" id="q-tz" aria-label="Timezone"></select>
+        </div>
+        <button class="chip" id="lang-toggle" type="button">中文</button>
+        <a class="chip" href="https://github.com/moonbitstack/moonwnpu" aria-label="GitHub repository" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet" id="main">
+    <section class="mass pagehead">
+      <div>
+        <span class="micro">v0.1.2 · 3 packages · 121 declarations</span>
+        <h1 data-en="The whole public face, etched once" data-zh="公开接口，一次蚀刻">The whole public face, etched once</h1>
+        <p data-en="Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase." data-zh="由各子包的 pkg.generated.mbti 与声明旁的文档注释生成，页面与源码因此不会各说一套。可在下方按名称、类型或短语筛选。">Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase.</p>
+      </div>
+      <div class="pagehead-aside">
+        <b>3</b>
+        <span data-en="packages" data-zh="子包">packages</span>
+      </div>
+    </section>
+
+    <div class="docgrid">
+      <aside class="rail" aria-label="Packages">
+        <span class="rail-title" data-en="Packages" data-zh="子包目录">Packages</span>
+        <a href="#pkg-root"><b>01</b><span>moonwnpu</span><small>109</small></a>
+          <a href="#pkg-backend"><b>02</b><span>backend</span><small>8</small></a>
+          <a href="#pkg-laws"><b>03</b><span>laws</span><small>4</small></a>
+      </aside>
+
+      <div class="docbody">
+        <div class="slot-search">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6 15 15" stroke="currentColor" stroke-width="1.6"/></svg>
+          <input id="quarry-search" type="search" placeholder="Filter by context, tensor, operator, or driver" data-placeholder-en="Filter by context, tensor, operator, or driver" data-placeholder-zh="按上下文、张量、算子或驱动筛选" aria-label="Filter declarations" />
+          <span class="count" aria-live="polite"></span>
+        </div>
+
+        <div class="stack">
+              <section class="pkg" id="pkg-root" data-pkg="moonbitstack/moonwnpu">
+        <header class="pkg-head">
+          <span class="pkg-index">01</span>
+          <h2>moonbitstack/moonwnpu</h2>
+          <span class="micro micro--bare">109 items</span>
+        </header>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn bytes_from_f32(Array[Float]) -&gt; Bytes</pre>
+          <p class="decl-doc">Encode Float32 values as little-endian bytes.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn f32_from_bytes(Bytes) -&gt; Array[Float] raise Refused</pre>
+          <p class="decl-doc">Decode little-endian bytes into Float32 values; refuses lengths that are not a multiple of four.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn webnn_available() -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the current runtime exposes `navigator.ml`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn[R] with_context(options? : ContextOptions, (Context) -&gt; R raise, loc~ : SourceLoc) -&gt; R raise</pre>
+          <p class="decl-doc">Create a reference `Context`, pass it to `f`, and destroy it via `defer` even if `f` raises.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) suberror Refused {
+  Refused(String)
+}</pre>
+          <p class="decl-doc">Raised when a graph, tensor or descriptor request cannot be honoured.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Refused::message(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the human-readable reason carried by this refusal.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl Show for Refused</pre>
+          <p class="decl-doc">Implements `Show` for `Refused`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct CompiledGraph {
+  inputs : Array[GraphInput]
+  constants : Array[GraphConstant]
+  nodes : Array[GraphNode]
+  outputs : Array[GraphOutput]
+  driver_name : String
+}</pre>
+          <p class="decl-doc">A compiled, driver-approved graph ready for dispatch.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn CompiledGraph::constants(Self) -&gt; Array[GraphConstant]</pre>
+          <p class="decl-doc">Return the graph constants in declaration order.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn CompiledGraph::driver_name(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the name of the driver that compiled this graph.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn CompiledGraph::inputs(Self) -&gt; Array[GraphInput]</pre>
+          <p class="decl-doc">Return the graph inputs in declaration order.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn CompiledGraph::nodes(Self) -&gt; Array[GraphNode]</pre>
+          <p class="decl-doc">Return the operator nodes in topological order.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn CompiledGraph::outputs(Self) -&gt; Array[GraphOutput]</pre>
+          <p class="decl-doc">Return the declared graph outputs.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct Context {
+  driver : &amp;NpuDriver
+  opts : ContextOptions
+  wgpu : @moonwgpu.Device?
+  mut lost : Bool
+  mut next_tensor_id : Int32
+}</pre>
+          <p class="decl-doc">A WebNN execution context bound to an `NpuDriver` and an optional `moonwgpu` device.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::available(Self) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the context is live and its driver is available.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::create_tensor(Self, TensorDescriptor) -&gt; MlTensor raise Refused</pre>
+          <p class="decl-doc">Allocate a zero-initialized tensor described by `descriptor`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::destroy(Self) -&gt; Unit</pre>
+          <p class="decl-doc">Mark the context as lost; subsequent operations refuse.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -&gt; Unit raise Refused</pre>
+          <p class="decl-doc">Execute a compiled graph with the given input and output tensor bindings.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::driver_name(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the name of the bound driver.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::export_to_wgpu(Self, MlTensor) -&gt; @moonwgpu.Buffer raise Refused</pre>
+          <p class="decl-doc">Export an `exportable_to_gpu` tensor to a `moonwgpu` storage buffer and mark it exported.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::from_driver(&amp;NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -&gt; Self</pre>
+          <p class="decl-doc">Create a context around a custom `NpuDriver`, optionally attaching a `moonwgpu` device.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::from_navigator(options? : ContextOptions) -&gt; Self raise Refused</pre>
+          <p class="decl-doc">Create a context backed by the runtime's `navigator.ml`, refusing when it is unavailable.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::from_wgpu(@moonwgpu.Device, options? : ContextOptions, driver? : &amp;NpuDriver) -&gt; Self</pre>
+          <p class="decl-doc">Create a context that shares tensors with a `@moonwgpu.Device` for zero-copy export.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -&gt; MlTensor raise Refused</pre>
+          <p class="decl-doc">Import a `moonwgpu` buffer into a new tensor by copying it back through a staging buffer.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::is_lost(Self) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the context has been destroyed.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::op_support_limits(Self) -&gt; OpSupportLimits</pre>
+          <p class="decl-doc">Return the operator limits advertised by the bound driver.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::options(Self) -&gt; ContextOptions</pre>
+          <p class="decl-doc">Return the options this context was created with.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::read_tensor(Self, MlTensor) -&gt; Bytes raise Refused</pre>
+          <p class="decl-doc">Read bytes from a readable, non-exported tensor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -&gt; Self</pre>
+          <p class="decl-doc">Create a deterministic reference context backed by `RefNpuDriver`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::wgpu_device(Self) -&gt; @moonwgpu.Device?</pre>
+          <p class="decl-doc">Return the attached `moonwgpu` device, if any.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn[R] Context::with_tensor(Self, TensorDescriptor, (MlTensor) -&gt; R raise, loc~ : SourceLoc) -&gt; R raise</pre>
+          <p class="decl-doc">Create an `MlTensor`, pass it to `f`, and destroy it via `defer` even if `f` raises.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::write_tensor(Self, MlTensor, Bytes) -&gt; Unit raise Refused</pre>
+          <p class="decl-doc">Write bytes into a writable, non-exported tensor after checking the exact byte length.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct ContextOptions {
+  device_type : DeviceType
+  power_preference : PowerPreference
+}</pre>
+          <p class="decl-doc">Options describing the preferred device class and power profile.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn ContextOptions::new(device_type? : DeviceType, power_preference? : PowerPreference) -&gt; Self</pre>
+          <p class="decl-doc">Create context options with the given device type and power preference.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn ContextOptions::resolve(config? : Self, device_type? : DeviceType, power_preference? : PowerPreference, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</pre>
+          <p class="decl-doc">Resolve a base `ContextOptions` against flat overrides using `@moonknob` precedence.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum DataType {
+  Float32
+  Float16
+  Int32
+  Uint32
+  Int64
+  Uint64
+  Int8
+  Uint8
+}</pre>
+          <p class="decl-doc">Element data types supported by WebNN operands and tensors.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DataType::byte_size(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the byte width of one element of this data type.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum DeviceType {
+  Npu
+  Gpu
+  Cpu
+}</pre>
+          <p class="decl-doc">Preferred compute device class for a WebNN context.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphBuilder {
+  ctx : Context
+  mut next_id : Int32
+  inputs : Array[GraphInput]
+  constants : Array[GraphConstant]
+  nodes : Array[GraphNode]
+}</pre>
+          <p class="decl-doc">Builder that records WebNN operators into a graph for a context.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::add(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record elementwise addition with broadcasting.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::build(Self, Map[String, Operand]) -&gt; CompiledGraph raise Refused</pre>
+          <p class="decl-doc">Finalize the graph for the named outputs and compile it through the context's driver.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Add a constant operand, refusing a payload whose length does not match the descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::div(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record elementwise division with broadcasting.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::exp(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record an elementwise exponential.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gelu(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a Gaussian error linear unit.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::input(Self, String, OperandDescriptor) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Declare a named graph input and return its operand.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::layer_normalization(Self, Operand, epsilon? : Float) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record layer normalization over the last dimension with `epsilon`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::log(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record an elementwise natural logarithm.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::matmul(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record matrix multiplication, refusing mismatched inner dimensions or rank below two.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::mul(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record elementwise multiplication with broadcasting.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::neg(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record an elementwise negation.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::new(Context) -&gt; Self</pre>
+          <p class="decl-doc">Create an empty graph builder bound to `ctx`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a sum reduction over `axis`, keeping reduced axes as size one.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::relu(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a rectified linear unit.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reshape(Self, Operand, new_shape~ : Array[Int32]) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a reshape, refusing a new shape with a different element count.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::scale(Self, Operand, scale~ : Float) -&gt; Operand</pre>
+          <p class="decl-doc">Record an elementwise multiplication by a scalar.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::sigmoid(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a logistic sigmoid.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::softmax(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a softmax over `axis`, refusing axes outside the operand rank.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::sqrt(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record an elementwise square root.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::sub(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record elementwise subtraction with broadcasting.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::tanh(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a hyperbolic tangent.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a transpose for the given permutation.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphConstant {
+  id : Int32
+  descriptor : OperandDescriptor
+  data : Bytes
+}</pre>
+          <p class="decl-doc">A constant operand and its raw little-endian bytes.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphConstant::data(Self) -&gt; Bytes</pre>
+          <p class="decl-doc">Return the constant payload bytes.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphConstant::descriptor(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Return the operand descriptor of this constant.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphConstant::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the operand id assigned to this constant.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphInput {
+  id : Int32
+  name : String
+  descriptor : OperandDescriptor
+}</pre>
+          <p class="decl-doc">A named graph input and its operand descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphInput::descriptor(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Return the operand descriptor of this input.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphInput::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the operand id assigned to this input.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphInput::name(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the input name used when binding tensors.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphNode {
+  op : OpKind
+  inputs : Array[Int32]
+  output : Int32
+  descriptor : OperandDescriptor
+}</pre>
+          <p class="decl-doc">One operator node in a compiled graph.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphNode::descriptor(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Return the output descriptor of this node.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphNode::inputs(Self) -&gt; Array[Int32]</pre>
+          <p class="decl-doc">Return the operand ids consumed by this node.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphNode::op(Self) -&gt; OpKind</pre>
+          <p class="decl-doc">Return the operator executed by this node.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphOutput {
+  id : Int32
+  name : String
+  descriptor : OperandDescriptor
+}</pre>
+          <p class="decl-doc">A named graph output and its operand descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphOutput::descriptor(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Return the operand descriptor of this output.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphOutput::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the operand id of this output.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphOutput::name(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the output name used when binding tensors.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct MlTensor {
+  id : Int32
+  descriptor : TensorDescriptor
+  mut data : Bytes
+  mut exported : Bool
+  mut destroyed : Bool
+  mut wgpu_buf : @moonwgpu.Buffer?
+}</pre>
+          <p class="decl-doc">An owned device-resident tensor backed by host bytes until exported.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::descriptor(Self) -&gt; TensorDescriptor</pre>
+          <p class="decl-doc">Return the descriptor this tensor was created from.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::destroy(Self) -&gt; Unit</pre>
+          <p class="decl-doc">Release the tensor and drop any exported GPU buffer reference.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the context-assigned identifier of this tensor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::is_destroyed(Self) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the tensor has been destroyed.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::is_exported(Self) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the tensor is currently exported to a GPU buffer.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum OpKind {
+  Add
+  Sub
+  Mul
+  Div
+  MatMul
+  Relu
+  Gelu
+  Tanh
+  Sigmoid
+  Softmax(Int32)
+  LayerNormalization(Float)
+  Reshape(Array[Int32])
+  Transpose(Array[Int32])
+  ReduceSum(Int32)
+  Exp
+  Log
+  Neg
+  Sqrt
+  Scale(Float)
+}</pre>
+          <p class="decl-doc">Operator kinds a compiled WebNN graph may contain.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct OpLimits {
+  data_types : Array[DataType]
+  max_rank : Int32
+}</pre>
+          <p class="decl-doc">Supported data types and maximum rank for a category of operators.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpLimits::new(data_types? : Array[DataType], max_rank? : Int32) -&gt; Self</pre>
+          <p class="decl-doc">Create operator limits with default Float32/Float16/Int32 support and rank 8.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct OpSupportLimits {
+  preferred_input_layout : String
+  max_tensor_byte_length : Int64
+  input : OpLimits
+  output : OpLimits
+  add : OpLimits
+  matmul : OpLimits
+  softmax : OpLimits
+  layer_normalization : OpLimits
+}</pre>
+          <p class="decl-doc">Operator support limits reported by an `NpuDriver`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpSupportLimits::default_limits() -&gt; Self</pre>
+          <p class="decl-doc">Return the default WebNN-style limits: NCHW layout, Float32/Float16 operators, rank 4 softmax and normalization.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct Operand {
+  id : Int32
+  descriptor : OperandDescriptor
+}</pre>
+          <p class="decl-doc">A graph operand reference carrying its id and descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Operand::data_type(Self) -&gt; DataType</pre>
+          <p class="decl-doc">Return the operand data type.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Operand::descriptor(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Return the operand descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Operand::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the operand id.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Operand::shape(Self) -&gt; Array[Int32]</pre>
+          <p class="decl-doc">Return the operand shape.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct OperandDescriptor {
+  data_type : DataType
+  shape : Array[Int32]
+}</pre>
+          <p class="decl-doc">Data type and shape of a graph operand.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::byte_length(Self) -&gt; Int32 raise Refused</pre>
+          <p class="decl-doc">Return the tensor size in bytes, refusing shapes that overflow Int32.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::element_count(Self) -&gt; Int32 raise Refused</pre>
+          <p class="decl-doc">Return the product of the dimensions, refusing negative or overflowing shapes.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::new(data_type~ : DataType, shape~ : Array[Int32]) -&gt; Self</pre>
+          <p class="decl-doc">Create an operand descriptor, copying the shape array.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum PowerPreference {
+  Default
+  HighPerformance
+  LowPower
+}</pre>
+          <p class="decl-doc">Hint for choosing between power profiles when a device is requested.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct RefNpuDriver {
+  driver_name : String
+  is_available : Bool
+  op_limits : OpSupportLimits
+}</pre>
+          <p class="decl-doc">Deterministic Float32 reference driver used when no hardware NPU is present.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn RefNpuDriver::new(name? : String, available? : Bool, limits? : OpSupportLimits) -&gt; Self</pre>
+          <p class="decl-doc">Create a reference driver with a name, availability flag and operator limits.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn RefNpuDriver::unavailable(name? : String) -&gt; Self</pre>
+          <p class="decl-doc">Create an unavailable reference driver, useful for exercising fallback paths.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl NpuDriver for RefNpuDriver</pre>
+          <p class="decl-doc">Implements `NpuDriver` for `RefNpuDriver`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct TensorDescriptor {
+  data_type : DataType
+  shape : Array[Int32]
+  readable : Bool
+  writable : Bool
+  exportable_to_gpu : Bool
+}</pre>
+          <p class="decl-doc">Descriptor of an `MlTensor`, including its access and export flags.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn TensorDescriptor::byte_length(Self) -&gt; Int32 raise Refused</pre>
+          <p class="decl-doc">Return the byte length described by this descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn TensorDescriptor::element_count(Self) -&gt; Int32 raise Refused</pre>
+          <p class="decl-doc">Return the number of elements described by this descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn TensorDescriptor::new(data_type~ : DataType, shape~ : Array[Int32], readable? : Bool, writable? : Bool, exportable_to_gpu? : Bool) -&gt; Self</pre>
+          <p class="decl-doc">Create a tensor descriptor with the given flags and a copied shape.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn TensorDescriptor::to_operand(Self) -&gt; OperandDescriptor</pre>
+          <p class="decl-doc">Convert to an operand descriptor with the same data type and shape.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(open) trait NpuDriver {
+  fn name(Self) -&gt; String
+  fn available(Self) -&gt; Bool
+  fn limits(Self) -&gt; OpSupportLimits
+  fn compile(Self, CompiledGraph) -&gt; CompiledGraph raise Refused
+  fn dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -&gt; Unit raise Refused
+}</pre>
+          <p class="decl-doc">Open trait implemented by NPU and reference compute backends.</p>
+        </div>
+      </section>
+      <section class="pkg" id="pkg-backend" data-pkg="moonbitstack/moonwnpu/backend">
+        <header class="pkg-head">
+          <span class="pkg-index">02</span>
+          <h2>moonbitstack/moonwnpu/backend</h2>
+          <span class="micro micro--bare">8 items</span>
+        </header>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct WnpuBackend {
+  ctx : @moonwnpu.Context
+  tensors : Array[(@tensor.Tensor, @moonwnpu.MlTensor)]
+}</pre>
+          <p class="decl-doc">WebNN execution backend for `moonggml`, lowering contiguous operator slices into compiled `@moonwnpu.CompiledGraph` instances.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuBackend::context(Self) -&gt; @moonwnpu.Context</pre>
+          <p class="decl-doc">Return the underlying WebNN context.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuBackend::new(@moonwnpu.Context) -&gt; Self</pre>
+          <p class="decl-doc">Create a backend that executes supported subgraphs on `ctx`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl @moonbitstack/moonggml/backend.Backend for WnpuBackend</pre>
+          <p class="decl-doc">Implements `@moonbitstack/moonggml/backend.Backend` for `WnpuBackend`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct WnpuStorage {
+  tensor : @moonwnpu.MlTensor
+  len : Int32
+}</pre>
+          <p class="decl-doc">Device-resident tensor storage backed by a `@moonwnpu.MlTensor`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuStorage::ml_tensor(Self) -&gt; @moonwnpu.MlTensor</pre>
+          <p class="decl-doc">Return the underlying WebNN tensor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuStorage::new(tensor~ : @moonwnpu.MlTensor, byte_len~ : Int32) -&gt; Self</pre>
+          <p class="decl-doc">Wrap an `MlTensor` and its byte length as `moonggml` tensor storage.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl @tensor.Storage for WnpuStorage</pre>
+          <p class="decl-doc">Implements `@tensor.Storage` for `WnpuStorage`.</p>
+        </div>
+      </section>
+      <section class="pkg" id="pkg-laws" data-pkg="moonbitstack/moonwnpu/laws">
+        <header class="pkg-head">
+          <span class="pkg-index">03</span>
+          <h2>moonbitstack/moonwnpu/laws</h2>
+          <span class="micro micro--bare">4 items</span>
+        </header>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn export_flag_exclusive(Bool, Bool, Bool) -&gt; Bool</pre>
+          <p class="decl-doc">Proved law: export is permitted only for exportable, non-exported, non-destroyed tensors.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn matmul_output_shape_conserves(Int32, Int32, Int32, Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: a valid `m x k` by `k x n` matmul produces `m * n` positive elements.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn tensor_byte_length_positive(Int32, Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: a positive element count times an element width of one to eight bytes yields a byte length within the same bounds.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn unavailable_fallback_zero_offload(Bool, Bool, Bool) -&gt; Bool</pre>
+          <p class="decl-doc">Proved law: an unavailable driver or lost context never supports an operator.</p>
+        </div>
+      </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="plinth">
+    <div class="plinth-inner">
+      <span>moonwnpu · v0.1.2 · Apache-2.0</span>
+      <div class="plinth-links">
+        <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a href="https://mooncakes.io/docs/moonbitstack/moonwnpu">mooncakes.io</a>
+        <a href="https://github.com/moonbitstack/moonwnpu">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

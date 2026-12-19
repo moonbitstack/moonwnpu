@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 21 120 100" role="img" aria-label="moonwnpu">
+  <title>moonwnpu</title>
+  <defs>
+    <linearGradient id="wnpu-silicon-cut" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6fe4ee"/>
+      <stop offset="0.5" stop-color="#24a8b8"/>
+      <stop offset="1" stop-color="#0d6e7a"/>
+    </linearGradient>
+    <path id="wnpu-wn-cut" d="M17 42 C21 33 25 37 29 55 C33 73 36 94 43 98 C50 102 54 86 59 64 C63 49 67 43 72 43 C77 43 81 56 86 74 C90 90 94 101 99 99 C104 97 107 74 110 52 C111 43 113 37 115 39"/>
+  </defs>
+  <use href="#wnpu-wn-cut" fill="none" stroke="#042830" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" transform="translate(4.4 5)"/>
+  <use href="#wnpu-wn-cut" fill="none" stroke="#e9fbfc" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" transform="translate(-2 -2.3)"/>
+  <use href="#wnpu-wn-cut" fill="none" stroke="url(#wnpu-silicon-cut)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#wnpu-wn-cut" fill="none" stroke="#f4feff" stroke-opacity="0.95" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 11" transform="translate(-0.6 -0.7)"/>
+  <circle cx="17" cy="41.5" r="3.4" fill="#f4feff"/>
+  <circle cx="72.4" cy="42.8" r="4.8" fill="#f4feff"/>
+  <circle cx="72.4" cy="42.8" r="2.2" fill="#0d6e7a"/>
+  <circle cx="115" cy="38.8" r="3.4" fill="#f4feff"/>
+</svg>

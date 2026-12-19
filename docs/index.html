@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>moonwnpu — WebNN on MoonBit</title>
+  <meta name="description" content="WebNN-aligned NPU graph runtime for MoonBit: build and dispatch ML graphs, share tensors with moonwgpu, and fall back to moonggml when no NPU is present." />
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles/silicon.css" />
+  <link rel="stylesheet" href="./styles/wafer.css" />
+  <link rel="stylesheet" href="./styles/pages.css" />
+  <script src="./scripts/wafer.js"></script>
+  <script type="module" src="./scripts/lab.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the wafer</a>
+
+  <header class="lintel">
+    <div class="lintel-inner">
+      <a class="brand" href="./" aria-label="moonwnpu home">
+        <img src="./assets/logo.svg" alt="" width="34" height="34" />
+        <span class="brand-word">moonwnpu</span>
+        <span class="brand-seal">SPEC 02</span>
+      </a>
+      <nav class="lintel-nav" aria-label="Primary">
+        <a class="tab" href="./" aria-current="page" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a class="tab" href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a class="tab" href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a class="tab" href="./api.html" data-en="API" data-zh="接口">API</a>
+      </nav>
+      <div class="lintel-ctls">
+        <button class="chip" id="q-theme-trigger" type="button" aria-label="Silicon material theme" aria-expanded="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8" fill="none" stroke="currentColor" stroke-width="1.4"/><polygon points="8,1 15,8 8,15" fill="currentColor"/></svg>
+          <span id="q-theme-label">Auto</span>
+        </button>
+        <div class="drawer" id="quarry-menu" role="dialog" aria-label="Silicon theme and timezone">
+          <span class="drawer-label" data-en="Silicon material" data-zh="硅晶材质">Silicon material</span>
+          <div class="drawer-grid">
+            <button class="chip" type="button" data-theme-opt="system" data-en="Auto" data-zh="随系统">Auto</button>
+            <button class="chip" type="button" data-theme-opt="light" data-en="Porcelain" data-zh="冰青瓷">Porcelain</button>
+            <button class="chip" type="button" data-theme-opt="dark" data-en="Obsidian" data-zh="黑曜硅">Obsidian</button>
+            <button class="chip" type="button" data-theme-opt="scheduled" data-en="Timed" data-zh="按时">Timed</button>
+          </div>
+          <span class="drawer-label" data-en="Timezone" data-zh="时区">Timezone</span>
+          <select class="tz" id="q-tz" aria-label="Timezone"></select>
+        </div>
+        <button class="chip" id="lang-toggle" type="button">中文</button>
+        <a class="chip" href="https://github.com/moonbitstack/moonwnpu" aria-label="GitHub repository" title="GitHub">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.88.87 2.34.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet" id="main">
+    <!-- sheet 01: the wafer -->
+    <section class="hero">
+      <div class="mass hero-plate">
+        <div class="hero-tags">
+          <span class="micro" data-en="Sheet 01 · W3C WebNN specification" data-zh="图幅 01 · W3C WEBNN 规范">Sheet 01 · W3C WebNN specification</span>
+          <span class="micro micro--bare" data-en="Etched in pure MoonBit" data-zh="纯粹 MOONBIT 蚀刻">Etched in pure MoonBit</span>
+        </div>
+        <div class="hero-head">
+          <h1 class="display hero-title cut" data-en="WebNN<span>Graph</span><span class='hero-sub'>on <em>MoonBit</em>.</span>" data-zh="WebNN<span>整图</span><span class='hero-sub'>落在 <em>MoonBit</em> 上。</span>">WebNN<span>Graph</span><span class="hero-sub">on <em>MoonBit</em>.</span></h1>
+          <div class="hero-index">
+            <span class="hero-index-label" data-en="The surface" data-zh="接口表面">The surface</span>
+            <ol aria-label="The objects the library defines">
+              <li><span>Context</span><b>01</b></li>
+              <li><span>Tensor</span><b>02</b></li>
+              <li><span>Operand</span><b>03</b></li>
+              <li><span>Builder</span><b>04</b></li>
+              <li><span>CompiledGraph</span><b>05</b></li>
+              <li><span>NpuDriver</span><b>06</b></li>
+              <li><span>WnpuBackend</span><b>07</b></li>
+              <li><span>WnpuStorage</span><b>08</b></li>
+            </ol>
+          </div>
+        </div>
+        <p class="hero-lede" data-en="The W3C WebNN graph model for MoonBit: close a model once, bind its tensors to a GPU device without a copy, and let a missing NPU hand the same subgraph back to a software backend." data-zh="面向 MoonBit 的 W3C WebNN 整图模型：模型只建一次，张量可直接绑定 GPU 设备而无需拷贝；没有 NPU 时，同一子图会自动交回软件后端执行。">The W3C WebNN graph model for MoonBit: close a model once, bind its tensors to a GPU device without a copy, and let a missing NPU hand the same subgraph back to a software backend.</p>
+        <div class="hero-install">
+          <div class="slot">
+            <code id="install-cmd">moon add moonbitstack/moonwnpu</code>
+            <button class="chip chip--accent" type="button" data-copy="#install-cmd" data-en="Copy" data-zh="复制">Copy</button>
+          </div>
+          <a class="chip" href="./guide.html" data-en="The first etch →" data-zh="第一道蚀刻 →">The first etch →</a>
+        </div>
+      </div>
+
+      <figure class="sculpt">
+        <svg viewBox="0 0 440 620" role="img" aria-label="A polished silicon wafer die: its top plane catches the light with an etched reticle grid, the front face carries a glowing cobalt-teal tensor lattice, and one side turns away into dark slate">
+          <defs>
+            <linearGradient id="die-glow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--sx-trace-hi)" stop-opacity="0.15"/>
+              <stop offset="1" stop-color="var(--sx-trace-hi)" stop-opacity="0.9"/>
+            </linearGradient>
+            <clipPath id="die-front-clip">
+              <polygon points="146,196 336,174 350,470 160,498"/>
+            </clipPath>
+            <clipPath id="die-top-clip">
+              <polygon points="146,196 336,174 286,118 96,142"/>
+            </clipPath>
+          </defs>
+
+          <!-- hard contact shadow on the bench -->
+          <polygon points="350,470 160,498 160,544 402,562 440,522" fill="#071a20" opacity="0.27"/>
+          <polygon points="108,438 160,498 160,544 96,470" fill="#071a20" opacity="0.34"/>
+
+          <!-- left plane, turned away from the light -->
+          <polygon points="146,196 96,142 108,438 160,498" fill="var(--sx-left)"/>
+          <!-- top plane, catching the light -->
+          <polygon points="146,196 336,174 286,118 96,142" fill="var(--sx-top)"/>
+          <!-- front face, polished flat; the right third turns away -->
+          <polygon points="146,196 336,174 350,470 160,498" fill="var(--sx-front)"/>
+          <polygon points="302,182 336,174 350,470 314,476" fill="var(--sx-front-2)"/>
+
+          <!-- reticle grid on the top wafer plane -->
+          <g clip-path="url(#die-top-clip)" stroke="var(--sx-edge)" stroke-width="1" opacity="0.2">
+            <line x1="108.5" y1="155.5" x2="298.5" y2="132"/>
+            <line x1="121" y1="169" x2="311" y2="146"/>
+            <line x1="133.5" y1="182.5" x2="323.5" y2="160"/>
+            <line x1="193.5" y1="190.5" x2="143.5" y2="136.5"/>
+            <line x1="241" y1="185" x2="191" y2="131"/>
+            <line x1="288.5" y1="179.5" x2="238.5" y2="125.5"/>
+            <path d="M219 164 L232 167 M225.5 156.5 L225.5 170"/>
+            <circle cx="271" cy="155" r="3.4" fill="none"/>
+          </g>
+
+          <!-- etched tensor lattice on the front face -->
+          <g clip-path="url(#die-front-clip)">
+            <g stroke="var(--sx-trace)" stroke-opacity="0.18" stroke-width="1">
+              <line x1="176" y1="236" x2="334" y2="218"/>
+              <line x1="176" y1="292" x2="334" y2="274"/>
+              <line x1="176" y1="348" x2="334" y2="330"/>
+              <line x1="176" y1="404" x2="334" y2="386"/>
+              <line x1="176" y1="460" x2="334" y2="442"/>
+              <line x1="184" y1="214" x2="188" y2="488"/>
+              <line x1="220" y1="210" x2="224" y2="485"/>
+              <line x1="256" y1="206" x2="260" y2="481"/>
+              <line x1="292" y1="202" x2="296" y2="478"/>
+              <line x1="328" y1="198" x2="332" y2="474"/>
+            </g>
+
+            <!-- neural trace across the lattice: a W/N wave -->
+            <path d="M184 248 C198 278 206 318 220 338 C234 358 240 304 256 302 C272 300 278 370 292 380 C306 390 314 314 328 282" fill="none" stroke="var(--sx-trace)" stroke-width="4.4" stroke-linecap="round" opacity="0.38"/>
+            <path class="die-flow" d="M184 248 C198 278 206 318 220 338 C234 358 240 304 256 302 C272 300 278 370 292 380 C306 390 314 314 328 282" fill="none" stroke="var(--sx-trace-hi)" stroke-width="2.2" stroke-linecap="round"/>
+
+            <!-- lattice contact nodes -->
+            <g fill="var(--sx-break)" stroke="var(--sx-trace)" stroke-width="1.2">
+              <circle cx="184" cy="236" r="3"/>
+              <circle cx="220" cy="232" r="3"/>
+              <circle cx="256" cy="228" r="3"/>
+              <circle cx="292" cy="224" r="3"/>
+              <circle cx="220" cy="316" r="3"/>
+              <circle cx="292" cy="308" r="3"/>
+              <circle cx="184" cy="396" r="3"/>
+              <circle cx="220" cy="392" r="3"/>
+              <circle cx="256" cy="388" r="3"/>
+              <circle cx="292" cy="384" r="3"/>
+              <circle cx="184" cy="456" r="3"/>
+              <circle cx="256" cy="448" r="3"/>
+              <circle cx="328" cy="440" r="3"/>
+            </g>
+            <g fill="var(--sx-trace-hi)" stroke="var(--sx-break)" stroke-width="1.4">
+              <circle class="die-node" cx="184" cy="248" r="4.6"/>
+              <circle class="die-node" cx="256" cy="302" r="5.2"/>
+              <circle class="die-node" cx="328" cy="282" r="4.6"/>
+            </g>
+
+            <!-- vertical light-guide channel cut into the face -->
+            <polygon points="302,318 318,316 324,440 308,442" fill="var(--sx-slot-dark)"/>
+            <polygon points="305,320 311,319 316,440 310,441" fill="var(--sx-trace-hi)" opacity="0.82"/>
+            <polygon class="die-sheen" points="304,434 324,432 325,446 305,448" fill="url(#die-glow)"/>
+
+            <!-- light falls off under each arris and at the foot -->
+            <polygon points="146,196 336,174 335,187 146,209" fill="#071a20" opacity="0.08"/>
+            <polygon points="146,196 158,202 168,494 160,498" fill="#071a20" opacity="0.07"/>
+            <polygon points="160,498 350,470 350,464 160,491" fill="#071a20" opacity="0.1"/>
+          </g>
+
+          <!-- die-edge ticks along the right arris -->
+          <g stroke="var(--sx-edge)" stroke-width="1.2" opacity="0.28">
+            <line x1="339" y1="206" x2="347" y2="205"/>
+            <line x1="341" y1="236" x2="349" y2="235"/>
+            <line x1="343" y1="266" x2="351" y2="265"/>
+            <line x1="345" y1="296" x2="353" y2="295"/>
+            <line x1="346" y1="326" x2="354" y2="325"/>
+            <line x1="348" y1="356" x2="356" y2="355"/>
+            <line x1="349" y1="386" x2="357" y2="385"/>
+            <line x1="351" y1="416" x2="359" y2="415"/>
+            <line x1="352" y1="446" x2="360" y2="445"/>
+          </g>
+
+          <!-- lit arris along the top edges -->
+          <path d="M96 142 L286 118" stroke="var(--sx-arris)" stroke-width="2.4" opacity="0.55" fill="none"/>
+          <path d="M286 118 L336 174" stroke="var(--sx-arris)" stroke-width="2.4" opacity="0.5" fill="none"/>
+          <path d="M96 142 L146 196" stroke="var(--sx-arris)" stroke-width="1.8" opacity="0.42" fill="none"/>
+          <path d="M336 174 L350 470" stroke="var(--sx-arris)" stroke-width="1.4" opacity="0.28" fill="none"/>
+
+          <!-- etched outline -->
+          <g fill="none" stroke="var(--sx-edge)" stroke-width="1.6" opacity="0.55">
+            <polygon points="286,118 336,174 350,470 160,498 108,438 96,142"/>
+            <polygon points="146,196 286,118" stroke-opacity="0.35"/>
+            <polygon points="146,196 160,498" stroke-opacity="0.28"/>
+          </g>
+
+          <!-- cleaved wafer chips at the foot -->
+          <polygon points="298,550 344,524 370,554 322,578" fill="#071a20" opacity="0.22"/>
+          <polygon points="298,540 344,514 362,528 356,548 316,566" fill="var(--sx-chip)"/>
+          <polygon points="344,514 370,544 356,548 362,528" fill="var(--sx-chip-dark)"/>
+          <polygon points="298,540 316,566 280,556" fill="var(--sx-chip-mid)"/>
+          <polygon points="224,592 248,578 260,596 234,606" fill="var(--sx-chip)"/>
+          <polygon points="248,578 260,596 234,606" fill="var(--sx-chip-deep)"/>
+        </svg>
+        <figcaption data-en="Fig. 01 — a polished wafer die: the top plane catches the light, the front carries an etched tensor lattice, one side turns to dark slate." data-zh="图 01 — 抛光晶圆裸片：顶面受光，正面蚀刻张量阵列，一侧转入暗青石面。">Fig. 01 — a polished wafer die: the top plane catches the light, the front carries an etched tensor lattice, one side turns to dark slate.</figcaption>
+      </figure>
+    </section>
+
+    <!-- measured band -->
+    <section class="band">
+      <div class="band-head">
+        <h2 data-en="Measured on the wafer" data-zh="晶圆上的度量">Measured on the wafer</h2>
+        <span class="micro" data-en="Edition · packages · declarations · targets" data-zh="版本 · 子包 · 声明 · 目标">Edition · packages · declarations · targets</span>
+      </div>
+      <div class="marks">
+        <div class="mark">
+          <span class="mark-tick"></span>
+          <strong class="mark-value" id="m-ver">v0.1.2</strong>
+          <span class="mark-label" data-en="Edition" data-zh="版本">Edition</span>
+        </div>
+        <div class="mark">
+          <span class="mark-tick"></span>
+          <strong class="mark-value" id="m-pkgs">3</strong>
+          <span class="mark-label" data-en="Packages" data-zh="子包">Packages</span>
+        </div>
+        <div class="mark">
+          <span class="mark-tick"></span>
+          <strong class="mark-value" id="m-decls">121</strong>
+          <span class="mark-label" data-en="Declarations" data-zh="公开声明">Declarations</span>
+        </div>
+        <div class="mark">
+          <span class="mark-tick"></span>
+          <strong class="mark-value">4<small>tgt</small></strong>
+          <span class="mark-label" data-en="Targets · wasm wasm-gc js native" data-zh="目标 · wasm wasm-gc js native">Targets · wasm wasm-gc js native</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- the bench -->
+    <section class="floor lab-root" id="bench" data-default-case="mlp">
+      <div class="floor-head">
+        <div>
+          <span class="micro" data-en="Live compiled MoonBit · run_lab" data-zh="浏览器实编 MOONBIT · run_lab">Live compiled MoonBit · run_lab</span>
+          <h2 data-en="Probe the die, or watch it fall back." data-zh="探测晶圆，或看它回落。">Probe the die, or watch it fall back.</h2>
+        </div>
+        <div class="triggers" role="group" aria-label="Bench scenarios">
+          <button class="chip" type="button" data-case="mlp" aria-pressed="true" data-en="01 WebNN graph" data-zh="01 WebNN 图">01 WebNN graph</button>
+          <button class="chip" type="button" data-case="binding" data-en="02 NPU / GPU binding" data-zh="02 NPU / GPU 绑定">02 NPU / GPU binding</button>
+          <button class="chip" type="button" data-case="fallback" data-en="03 moonggml fallback" data-zh="03 moonggml 回落">03 moonggml fallback</button>
+          <button class="chip" type="button" data-case="refusal" data-en="04 Refusal path" data-zh="04 拒绝路径">04 Refusal path</button>
+        </div>
+      </div>
+
+      <div class="mass floor-body floor-body--three">
+        <div class="trough-wrap">
+          <p class="trough-cap"><span data-en="graph descriptor" data-zh="图描述符">graph descriptor</span> <b>· compiledgraph</b></p>
+          <pre class="trough trough--code" data-role="descriptor" data-nocheck></pre>
+        </div>
+        <div class="trough-wrap">
+          <p class="trough-cap"><span data-en="binding path" data-zh="绑定路径">binding path</span> <b>· context</b></p>
+          <pre class="trough trough--out" data-role="binding" data-nocheck></pre>
+        </div>
+        <div class="trough-wrap">
+          <p class="trough-cap"><span data-en="execution trace" data-zh="执行轨迹">execution trace</span> <b>· live</b></p>
+          <pre class="trough trough--out" data-role="trace" data-nocheck></pre>
+        </div>
+      </div>
+
+      <div class="floor-foot">
+        <span class="stamp" data-role="stamp" hidden>Executed</span>
+        <p data-role="clause" data-en="The reference context records a four-node MLP graph, reports its descriptor, runs the dispatch and exposes the missing GPU attachment on export." data-zh="参考上下文记录四节点 MLP 图，输出图描述符，执行 dispatch，并在导出时暴露尚未绑定 GPU 设备的事实。">The reference context records a four-node MLP graph, reports its descriptor, runs the dispatch and exposes the missing GPU attachment on export.</p>
+        <a class="chip" href="./lab.html" data-en="Open the full bench with input gauges →" data-zh="打开带输入滑轨的完整实验台 →">Open the full bench with input gauges →</a>
+      </div>
+    </section>
+
+    <!-- three strata -->
+    <section class="strata" id="strata">
+      <article class="stratum">
+        <span class="numeral stratum-num" aria-hidden="true">01</span>
+        <div class="mass stratum-plate">
+          <span class="micro micro--bare" data-en="graph" data-zh="整图">graph</span>
+          <h3 data-en="The graph" data-zh="整图描述">The graph</h3>
+          <p data-en="Inputs, constants, operator nodes and outputs are recorded by one <code>GraphBuilder</code> and compiled by the driver. Every field stays readable, so a graph can be inspected before or after dispatch." data-zh="输入、常量、算子节点与输出都由同一个 <code>GraphBuilder</code> 记录，再经驱动编译。每个字段都保持可读，图在执行前后都能逐项检查。">Inputs, constants, operator nodes and outputs are recorded by one <code>GraphBuilder</code> and compiled by the driver. Every field stays readable, so a graph can be inspected before or after dispatch.</p>
+          <span class="stratum-tone" data-en="Material: glazed porcelain" data-zh="材质：冰青釉瓷">Material: glazed porcelain</span>
+        </div>
+      </article>
+      <article class="stratum">
+        <span class="numeral stratum-num" aria-hidden="true">02</span>
+        <div class="mass stratum-plate">
+          <span class="micro micro--bare" data-en="bind" data-zh="绑定">bind</span>
+          <h3 data-en="The shared tensor" data-zh="共享张量">The shared tensor</h3>
+          <p data-en="<code>MlTensor</code> keeps host bytes behind read, write and export flags. Attach a <code>moonwgpu</code> device with <code>Context::from_wgpu</code>; <code>export_to_wgpu</code> hands the buffer over and <code>from_wgpu_buffer</code> imports it back." data-zh="<code>MlTensor</code> 把宿主字节置于读、写与导出标志之后。通过 <code>Context::from_wgpu</code> 绑定 <code>moonwgpu</code> 设备，<code>export_to_wgpu</code> 交出显存缓冲，<code>from_wgpu_buffer</code> 再将其导回。"><code>MlTensor</code> keeps host bytes behind read, write and export flags. Attach a <code>moonwgpu</code> device with <code>Context::from_wgpu</code>; <code>export_to_wgpu</code> hands the buffer over and <code>from_wgpu_buffer</code> imports it back.</p>
+          <span class="stratum-tone" data-en="Material: pale celadon" data-zh="材质：青白瓷">Material: pale celadon</span>
+        </div>
+      </article>
+      <article class="stratum">
+        <span class="numeral stratum-num" aria-hidden="true">03</span>
+        <div class="mass stratum-plate">
+          <span class="micro micro--bare" data-en="backend" data-zh="后端">backend</span>
+          <h3 data-en="The fallback" data-zh="无感回落">The fallback</h3>
+          <p data-en="<code>WnpuBackend</code> implements the <code>moonggml</code> backend contract. Supported prefixes compile into WebNN graphs; an unsupported operator or an unavailable driver leaves that slice to the CPU backend without changing results." data-zh="<code>WnpuBackend</code> 实现 <code>moonggml</code> 的后端契约：受支持的前段编译为 WebNN 整图；不支持的算子或不可用的驱动会把该切片交给 CPU 后端，结果保持不变。">WnpuBackend implements the moonggml backend contract. Supported prefixes compile into WebNN graphs; an unsupported operator or an unavailable driver leaves that slice to the CPU backend without changing results.</p>
+          <span class="stratum-tone" data-en="Material: obsidian silicon" data-zh="材质：黑曜硅">Material: obsidian silicon</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- closing plate -->
+    <section class="closing" id="closing">
+      <div class="closing-emblem">
+        <img src="./assets/logo.svg" alt="moonwnpu: a smooth W/N ribbon etched in silicon" width="230" height="230" />
+        <span class="micro" data-en="The mark: one ribbon, three nodes" data-zh="徽标：一条曲线，三个节点">The mark: one ribbon, three nodes</span>
+      </div>
+      <div>
+        <p class="closing-text" data-en="Build the graph once. <strong>Let the device hold the tensors.</strong>" data-zh="图只建一次，<strong>让张量留在设备里。</strong>">Build the graph once. <strong>Let the device hold the tensors.</strong></p>
+        <div class="closing-links">
+          <a class="chip" href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+          <a class="chip" href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+          <a class="chip" href="./api.html" data-en="API reference" data-zh="接口参考">API reference</a>
+          <a class="chip" href="https://mooncakes.io/docs/moonbitstack/moonwnpu" data-en="mooncakes" data-zh="mooncakes">mooncakes</a>
+          <a class="chip" href="https://github.com/moonbitstack/moonwnpu" data-en="Source" data-zh="源码">Source</a>
+        </div>
+        <p class="twin-note" data-en="Counterpart plate · <a href='https://moonbitstack.github.io/moonwgpu/'>moonwgpu</a> — SPEC 01 · W3C WebGPU" data-zh="对偶图版 · <a href='https://moonbitstack.github.io/moonwgpu/'>moonwgpu</a> — SPEC 01 · W3C WebGPU">Counterpart plate · <a href="https://moonbitstack.github.io/moonwgpu/">moonwgpu</a> — SPEC 01 · W3C WebGPU</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="plinth">
+    <div class="plinth-inner">
+      <span>moonwnpu · Apache-2.0 · W3C WebNN</span>
+      <div class="plinth-links">
+        <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
+        <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>
+        <a href="./lab.html" data-en="Lab" data-zh="实验台">Lab</a>
+        <a href="./api.html" data-en="API" data-zh="接口">API</a>
+        <a href="https://mooncakes.io/docs/moonbitstack/moonwnpu">mooncakes.io</a>
+        <a href="https://github.com/moonbitstack/moonwnpu">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
