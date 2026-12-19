@@ -1,0 +1,15 @@
+import {
+  "moonbitstack/moonwnpu",
+  "moonbitstack/moonwnpu/backend",
+  "moonbitstack/moonggml/graph",
+  "moonbitstack/moonggml/tensor",
+  "moonbitstack/moonggml/sched",
+  "moonbitstack/moonggml/cpu",
+  "moonbitstack/moonggml/backend" @ggml_backend,
+}
+
+options(
+  link: { "js": { "format": "esm" } },
+)
+
+pkgtype(kind: "foreign_library")
