@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [ master, main ]
   schedule:
-    - cron: "24 2 1,16 * *"
+    - cron: "9 5 1,16 * *"
   workflow_dispatch:
 
 permissions: {}
