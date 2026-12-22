@@ -77,6 +77,15 @@ fn op_text(op : @moonwnpu.OpKind) -> String {
     @moonwnpu.Neg => "neg"
     @moonwnpu.Sqrt => "sqrt"
     @moonwnpu.Scale(s) => "scale(\{fmt_f(s)})"
+    @moonwnpu.Where => "where"
+    @moonwnpu.Clamp(lo, hi) => "clamp(\{fmt_f(lo)}, \{fmt_f(hi)})"
+    @moonwnpu.ReduceMean(axis) => "reduce_mean(axis=\{axis})"
+    @moonwnpu.ReduceMax(axis) => "reduce_max(axis=\{axis})"
+    @moonwnpu.ArgMax(axis) => "arg_max(axis=\{axis})"
+    @moonwnpu.QuantizeLinear(s, zp) =>
+      "quantize_linear(scale=\{fmt_f(s)}, zp=\{zp})"
+    @moonwnpu.DequantizeLinear(s, zp) =>
+      "dequantize_linear(scale=\{fmt_f(s)}, zp=\{zp})"
   }
 }
 

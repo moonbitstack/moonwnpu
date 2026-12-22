@@ -54,7 +54,7 @@
   <main class="sheet" id="main">
     <section class="mass pagehead">
       <div>
-        <span class="micro">v0.1.5 · 3 packages · 121 declarations</span>
+        <span class="micro">v0.1.6 · 3 packages · 130 declarations</span>
         <h1 data-en="The whole public face, etched once" data-zh="公开接口，一次蚀刻">The whole public face, etched once</h1>
         <p data-en="Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase." data-zh="由各子包的 pkg.generated.mbti 与声明旁的文档注释生成，页面与源码因此不会各说一套。可在下方按名称、类型或短语筛选。">Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase.</p>
       </div>
@@ -67,7 +67,7 @@
     <div class="docgrid">
       <aside class="rail" aria-label="Packages">
         <span class="rail-title" data-en="Packages" data-zh="子包目录">Packages</span>
-        <a href="#pkg-root"><b>01</b><span>moonwnpu</span><small>109</small></a>
+        <a href="#pkg-root"><b>01</b><span>moonwnpu</span><small>118</small></a>
           <a href="#pkg-backend"><b>02</b><span>backend</span><small>8</small></a>
           <a href="#pkg-laws"><b>03</b><span>laws</span><small>4</small></a>
       </aside>
@@ -84,7 +84,7 @@
         <header class="pkg-head">
           <span class="pkg-index">01</span>
           <h2>moonbitstack/moonwnpu</h2>
-          <span class="micro micro--bare">109 items</span>
+          <span class="micro micro--bare">118 items</span>
         </header>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn bytes_from_f32(Array[Float]) -&gt; Bytes</pre>
@@ -153,6 +153,8 @@
   wgpu : @moonwgpu.Device?
   mut lost : Bool
   mut next_tensor_id : Int32
+  mut zero_copy_exports : Int32
+  host_copy_bytes : Int64
 }</pre>
           <p class="decl-doc">A WebNN execution context bound to an `NpuDriver` and an optional `moonwgpu` device.</p>
         </div>
@@ -197,6 +199,10 @@
           <p class="decl-doc">Import a `moonwgpu` buffer into a new tensor by copying it back through a staging buffer.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::host_copy_bytes(Self) -&gt; Int64</pre>
+          <p class="decl-doc">Host bytes copied during `export_to_wgpu` handoffs (0 on zero-copy path).</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::is_lost(Self) -&gt; Bool</pre>
           <p class="decl-doc">Return whether the context has been destroyed.</p>
         </div>
@@ -227,6 +233,10 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::write_tensor(Self, MlTensor, Bytes) -&gt; Unit raise Refused</pre>
           <p class="decl-doc">Write bytes into a writable, non-exported tensor after checking the exact byte length.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::zero_copy_exports(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Number of tensors exported to `moonwgpu` via zero-copy handoff.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) struct ContextOptions {
@@ -283,12 +293,24 @@
           <p class="decl-doc">Record elementwise addition with broadcasting.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::arg_max(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record an argMax reduction along `axis`, returning `Int32` indices.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::build(Self, Map[String, Operand]) -&gt; CompiledGraph raise Refused</pre>
           <p class="decl-doc">Finalize the graph for the named outputs and compile it through the context's driver.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::clamp(Self, Operand, lo~ : Float, hi~ : Float) -&gt; Operand</pre>
+          <p class="decl-doc">Clamps elements of `x` into `[lo, hi]`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Add a constant operand, refusing a payload whose length does not match the descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::dequantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Affine dequantization `(x - zero_point) * scale`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::div(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
@@ -331,6 +353,18 @@
           <p class="decl-doc">Create an empty graph builder bound to `ctx`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::quantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Affine quantization `clamp(round(x / scale) + zero_point, -128, 127)`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_max(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a max reduction over `axis`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_mean(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a mean reduction over `axis`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record a sum reduction over `axis`, keeping reduced axes as size one.</p>
         </div>
@@ -369,6 +403,10 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record a transpose for the given permutation.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::where_(Self, Operand, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Elementwise select: chooses `a` where `cond &gt; 0`, otherwise `b`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub struct GraphConstant {
@@ -503,6 +541,13 @@
   Neg
   Sqrt
   Scale(Float)
+  Where
+  Clamp(Float, Float)
+  ReduceMean(Int32)
+  ReduceMax(Int32)
+  ArgMax(Int32)
+  QuantizeLinear(Float, Int32)
+  DequantizeLinear(Float, Int32)
 }</pre>
           <p class="decl-doc">Operator kinds a compiled WebNN graph may contain.</p>
         </div>
@@ -716,7 +761,7 @@
 
   <footer class="plinth">
     <div class="plinth-inner">
-      <span>moonwnpu · v0.1.5 · Apache-2.0</span>
+      <span>moonwnpu · v0.1.6 · Apache-2.0</span>
       <div class="plinth-links">
         <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
         <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>

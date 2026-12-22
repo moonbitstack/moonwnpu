@@ -274,6 +274,13 @@ pub(all) enum OpKind {
   Neg
   Sqrt
   Scale(Float)
+  Where
+  Clamp(Float, Float)
+  ReduceMean(Int32)
+  ReduceMax(Int32)
+  ArgMax(Int32)
+  QuantizeLinear(Float, Int32)
+  DequantizeLinear(Float, Int32)
 }
 
 ///|

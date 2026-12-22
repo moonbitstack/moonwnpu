@@ -15,7 +15,7 @@ import {
 
 options(
   targets: {
-    "webnn_js.mbt": [ "js" ],
-    "webnn_stub.mbt": [ "wasm", "wasm-gc", "native" ],
+    "ffi.js.mbt": [ "js" ],
+    "ffi.other.mbt": [ "wasm", "wasm-gc", "native" ],
   },
 )

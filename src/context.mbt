@@ -9,6 +9,8 @@ pub struct Context {
   wgpu : @moonwgpu.Device?
   mut lost : Bool
   mut next_tensor_id : Int32
+  mut zero_copy_exports : Int32
+  host_copy_bytes : Int64
 }
 
 ///|
@@ -27,6 +29,8 @@ pub fn Context::from_navigator(
     wgpu: None,
     lost: false,
     next_tensor_id: 1,
+    zero_copy_exports: 0,
+    host_copy_bytes: 0L,
   }
 }
 
@@ -37,7 +41,15 @@ pub fn Context::from_wgpu(
   options~ : ContextOptions = ContextOptions::new(device_type=Gpu),
   driver~ : &NpuDriver = RefNpuDriver::new(name="webnn-wgpu"),
 ) -> Context {
-  { driver, opts: options, wgpu: Some(device), lost: false, next_tensor_id: 1, }
+  {
+    driver,
+    opts: options,
+    wgpu: Some(device),
+    lost: false,
+    next_tensor_id: 1,
+    zero_copy_exports: 0,
+    host_copy_bytes: 0L,
+  }
 }
 
 ///|
@@ -47,7 +59,15 @@ pub fn Context::from_driver(
   options~ : ContextOptions = ContextOptions::new(),
   wgpu_device? : @moonwgpu.Device,
 ) -> Context {
-  { driver, opts: options, wgpu: wgpu_device, lost: false, next_tensor_id: 1, }
+  {
+    driver,
+    opts: options,
+    wgpu: wgpu_device,
+    lost: false,
+    next_tensor_id: 1,
+    zero_copy_exports: 0,
+    host_copy_bytes: 0L,
+  }
 }
 
 ///|
@@ -62,7 +82,21 @@ pub fn Context::reference(
     wgpu: wgpu_device,
     lost: false,
     next_tensor_id: 1,
+    zero_copy_exports: 0,
+    host_copy_bytes: 0L,
   }
+}
+
+///|
+/// Number of tensors exported to `moonwgpu` via zero-copy handoff.
+pub fn Context::zero_copy_exports(self : Context) -> Int32 {
+  self.zero_copy_exports
+}
+
+///|
+/// Host bytes copied during `export_to_wgpu` handoffs (0 on zero-copy path).
+pub fn Context::host_copy_bytes(self : Context) -> Int64 {
+  self.host_copy_bytes
 }
 
 ///|
@@ -270,6 +304,7 @@ pub fn Context::export_to_wgpu(
   }
   tensor.exported = true
   tensor.wgpu_buf = Some(buf)
+  self.zero_copy_exports = self.zero_copy_exports + 1
   buf
 }
 

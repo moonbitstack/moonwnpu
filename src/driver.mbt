@@ -463,6 +463,121 @@ pub impl NpuDriver for RefNpuDriver with fn dispatch(
         let sa = shapes.get(node.inputs[0]).unwrap()
         eval_reduce_sum(a, sa, axis)
       }
+      Where => {
+        let c = values.get(node.inputs[0]).unwrap()
+        let a = values.get(node.inputs[1]).unwrap()
+        let b = values.get(node.inputs[2]).unwrap()
+        let n = a.length()
+        Array::makei(n, fn(i) {
+          let ci = if i < c.length() { c[i] } else { 0.0F }
+          if ci > 0.0F {
+            a[i]
+          } else {
+            b[i]
+          }
+        })
+      }
+      Clamp(lo, hi) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        Array::makei(a.length(), fn(i) {
+          let v = a[i]
+          if v < lo {
+            lo
+          } else if v > hi {
+            hi
+          } else {
+            v
+          }
+        })
+      }
+      ReduceMean(axis) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        let sa = shapes.get(node.inputs[0]).unwrap()
+        let r = sa.length()
+        let ax = if axis < 0 { r + axis } else { axis }
+        let denom = Float::from_int(sa[ax])
+        let sums = eval_reduce_sum(a, sa, ax)
+        Array::makei(sums.length(), fn(i) { sums[i] / denom })
+      }
+      ReduceMax(axis) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        let sa = shapes.get(node.inputs[0]).unwrap()
+        let r = sa.length()
+        let ax = if axis < 0 { r + axis } else { axis }
+        let mut outer = 1
+        for i in 0..<ax {
+          outer = outer * sa[i]
+        }
+        let dim = sa[ax]
+        let mut inner = 1
+        for i in (ax + 1)..<r {
+          inner = inner * sa[i]
+        }
+        let out = Array::make(outer * inner, 0.0F)
+        for o in 0..<outer {
+          for in_idx in 0..<inner {
+            let mut best = a[o * dim * inner + in_idx]
+            for d in 1..<dim {
+              let v = a[(o * dim + d) * inner + in_idx]
+              if v > best {
+                best = v
+              }
+            }
+            out[o * inner + in_idx] = best
+          }
+        }
+        out
+      }
+      ArgMax(axis) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        let sa = shapes.get(node.inputs[0]).unwrap()
+        let r = sa.length()
+        let ax = if axis < 0 { r + axis } else { axis }
+        let mut outer = 1
+        for i in 0..<ax {
+          outer = outer * sa[i]
+        }
+        let dim = sa[ax]
+        let mut inner = 1
+        for i in (ax + 1)..<r {
+          inner = inner * sa[i]
+        }
+        let out = Array::make(outer * inner, 0.0F)
+        for o in 0..<outer {
+          for in_idx in 0..<inner {
+            let mut best = a[o * dim * inner + in_idx]
+            let mut best_i = 0
+            for d in 1..<dim {
+              let v = a[(o * dim + d) * inner + in_idx]
+              if v > best {
+                best = v
+                best_i = d
+              }
+            }
+            out[o * inner + in_idx] = Float::reinterpret_from_int(best_i)
+          }
+        }
+        out
+      }
+      QuantizeLinear(scale, zp) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        let zpf = Float::from_int(zp)
+        Array::makei(a.length(), fn(i) {
+          let q = (a[i] / scale).round() + zpf
+          if q < -128.0F {
+            -128.0F
+          } else if q > 127.0F {
+            127.0F
+          } else {
+            q
+          }
+        })
+      }
+      DequantizeLinear(scale, zp) => {
+        let a = values.get(node.inputs[0]).unwrap()
+        let zpf = Float::from_int(zp)
+        Array::makei(a.length(), fn(i) { (a[i] - zpf) * scale })
+      }
     }
     values[node.output] = out_vals
     shapes[node.output] = node.descriptor.shape.copy()

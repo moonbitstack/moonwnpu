@@ -140,6 +140,9 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn supports_op(self, op) {
     | @graph.Scale(_)
     | @graph.Relu
     | @graph.Gelu
+    | @graph.Silu
+    | @graph.SwiGlu
+    | @graph.RmsNorm(_)
     | @graph.Tanh
     | @graph.Exp
     | @graph.Log
@@ -331,6 +334,15 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
       }
       @graph.Relu => builder.relu(get_or_add_input(src[0]))
       @graph.Gelu => builder.gelu(get_or_add_input(src[0]))
+      @graph.Silu => lower_silu(builder, get_or_add_input(src[0]))
+      @graph.SwiGlu =>
+        lower_swiglu(
+          builder,
+          get_or_add_input(src[0]),
+          get_or_add_input(src[1]),
+        )
+      @graph.RmsNorm(eps) =>
+        lower_rms_norm(builder, get_or_add_input(src[0]), eps)
       @graph.Tanh => builder.tanh(get_or_add_input(src[0]))
       @graph.Exp => builder.exp(get_or_add_input(src[0]))
       @graph.Log => builder.log(get_or_add_input(src[0]))

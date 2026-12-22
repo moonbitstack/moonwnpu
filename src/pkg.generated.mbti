@@ -45,6 +45,8 @@ pub struct Context {
   wgpu : @moonwgpu.Device?
   mut lost : Bool
   mut next_tensor_id : Int32
+  mut zero_copy_exports : Int32
+  host_copy_bytes : Int64
 }
 pub fn Context::available(Self) -> Bool
 pub fn Context::create_tensor(Self, TensorDescriptor) -> MlTensor raise Refused
@@ -56,6 +58,7 @@ pub fn Context::from_driver(&NpuDriver, options? : ContextOptions, wgpu_device? 
 pub fn Context::from_navigator(options? : ContextOptions) -> Self raise Refused
 pub fn Context::from_wgpu(@moonwgpu.Device, options? : ContextOptions, driver? : &NpuDriver) -> Self
 pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -> MlTensor raise Refused
+pub fn Context::host_copy_bytes(Self) -> Int64
 pub fn Context::is_lost(Self) -> Bool
 pub fn Context::op_support_limits(Self) -> OpSupportLimits
 pub fn Context::options(Self) -> ContextOptions
@@ -65,6 +68,7 @@ pub fn Context::wgpu_device(Self) -> @moonwgpu.Device?
 #callsite(autofill(loc))
 pub fn[R] Context::with_tensor(Self, TensorDescriptor, (MlTensor) -> R raise, loc~ : SourceLoc) -> R raise
 pub fn Context::write_tensor(Self, MlTensor, Bytes) -> Unit raise Refused
+pub fn Context::zero_copy_exports(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ContextOptions {
@@ -103,8 +107,11 @@ pub struct GraphBuilder {
   nodes : Array[GraphNode]
 }
 pub fn GraphBuilder::add(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::arg_max(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::build(Self, Map[String, Operand]) -> CompiledGraph raise Refused
+pub fn GraphBuilder::clamp(Self, Operand, lo~ : Float, hi~ : Float) -> Operand
 pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -> Operand raise Refused
+pub fn GraphBuilder::dequantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::div(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::exp(Self, Operand) -> Operand
 pub fn GraphBuilder::gelu(Self, Operand) -> Operand
@@ -115,6 +122,9 @@ pub fn GraphBuilder::matmul(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::mul(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::neg(Self, Operand) -> Operand
 pub fn GraphBuilder::new(Context) -> Self
+pub fn GraphBuilder::quantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_max(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_mean(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::relu(Self, Operand) -> Operand
 pub fn GraphBuilder::reshape(Self, Operand, new_shape~ : Array[Int32]) -> Operand raise Refused
@@ -125,6 +135,7 @@ pub fn GraphBuilder::sqrt(Self, Operand) -> Operand
 pub fn GraphBuilder::sub(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::tanh(Self, Operand) -> Operand
 pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -> Operand raise Refused
+pub fn GraphBuilder::where_(Self, Operand, Operand, Operand) -> Operand raise Refused
 
 #derive(Eq, @debug.Debug)
 pub struct GraphConstant {
@@ -203,6 +214,13 @@ pub(all) enum OpKind {
   Neg
   Sqrt
   Scale(Float)
+  Where
+  Clamp(Float, Float)
+  ReduceMean(Int32)
+  ReduceMax(Int32)
+  ArgMax(Int32)
+  QuantizeLinear(Float, Int32)
+  DequantizeLinear(Float, Int32)
 }
 
 #derive(Eq, @debug.Debug)
