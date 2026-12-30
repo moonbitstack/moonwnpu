@@ -3,10 +3,12 @@ import {
   "moonbitlang/core/debug",
   "moonbitlang/core/math",
   "moonbitstack/moonwgpu",
+  "moonbitstack/moonwgpu/interop",
   "moonbitstack/moonwgpu/types",
   "moonbitstack/moonvar/fixed",
   "moonbitstack/moonvar/slice",
   "moonbitstack/moonknob",
+  "moonbitstack/moonward",
 }
 
 import {
@@ -16,6 +18,7 @@ import {
 options(
   targets: {
     "ffi.js.mbt": [ "js" ],
+    "web.js.mbt": [ "js" ],
     "ffi.other.mbt": [ "wasm", "wasm-gc", "native" ],
   },
 )

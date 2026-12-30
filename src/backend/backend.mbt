@@ -40,22 +40,37 @@ pub impl @tensor.Storage for WnpuStorage with fn device_kind(_self) {
 
 ///|
 /// WebNN execution backend for `moonggml`, lowering contiguous operator
-/// slices into compiled `@moonwnpu.CompiledGraph` instances.
+/// slices into cached `@moonwnpu.CompiledGraph` instances.
 pub struct WnpuBackend {
   ctx : @moonwnpu.Context
   tensors : Array[(@tensor.Tensor, @moonwnpu.MlTensor)]
+  graph_cache : Map[String, @moonwnpu.CompiledGraph]
+  mut cache_hits : Int32
+  mut cache_misses : Int32
 }
 
 ///|
 /// Create a backend that executes supported subgraphs on `ctx`.
 pub fn WnpuBackend::new(ctx : @moonwnpu.Context) -> WnpuBackend {
-  { ctx, tensors: [], }
+  { ctx, tensors: [], graph_cache: Map([]), cache_hits: 0, cache_misses: 0, }
 }
 
 ///|
 /// Return the underlying WebNN context.
 pub fn WnpuBackend::context(self : WnpuBackend) -> @moonwnpu.Context {
   self.ctx
+}
+
+///|
+/// Return the number of compiled-graph cache hits.
+pub fn WnpuBackend::cache_hits(self : WnpuBackend) -> Int32 {
+  self.cache_hits
+}
+
+///|
+/// Return the number of compiled-graph cache misses.
+pub fn WnpuBackend::cache_misses(self : WnpuBackend) -> Int32 {
+  self.cache_misses
 }
 
 ///|
@@ -90,11 +105,7 @@ fn WnpuBackend::set_tensor(
 fn row_major_shape(t : @tensor.Tensor) -> Array[Int32] {
   let ne = t.ne()
   let r = ne.length()
-  let out = Array::make(r, 1)
-  for i in 0..<r {
-    out[i] = ne[r - 1 - i]
-  }
-  out
+  Array::makei(r, fn(i) { ne[r - 1 - i] })
 }
 
 ///|
@@ -111,15 +122,48 @@ fn to_wnpu_dtype(
 
 ///|
 fn swap_last_two_perm(rank : Int32) -> Array[Int32] {
-  let perm = Array::make(rank, 0)
-  for i in 0..<rank {
-    perm[i] = i
-  }
+  let perm = Array::makei(rank, fn(i) { i })
   if rank >= 2 {
     perm[rank - 2] = rank - 1
     perm[rank - 1] = rank - 2
   }
   perm
+}
+
+///|
+fn write_ints(b : StringBuilder, xs : Array[Int32]) -> Unit {
+  b.write_char('[')
+  for i, x in xs {
+    if i > 0 {
+      b.write_char(',')
+    }
+    b.write_string("\{x}")
+  }
+  b.write_char(']')
+}
+
+///|
+fn slice_signature(
+  nodes : Array[@graph.Node],
+  first : Int32,
+  last : Int32,
+) -> String {
+  let b = StringBuilder()
+  b.write_string("slice:\{last - first}")
+  for idx in first..<last {
+    let n = nodes[idx]
+    b.write_string("|\{n.op().name()}[")
+    for i, s in n.src() {
+      if i > 0 {
+        b.write_char(',')
+      }
+      write_ints(b, s.ne())
+      b.write_string(":\{s.dtype()}")
+    }
+    b.write_string("]->")
+    write_ints(b, n.dst().ne())
+  }
+  b.to_string()
 }
 
 ///|
@@ -132,34 +176,7 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn supports_op(self, op) {
   if !self.ctx.available() || self.ctx.is_lost() {
     return false
   }
-  match op {
-    @graph.Add
-    | @graph.Sub
-    | @graph.Mul
-    | @graph.Div
-    | @graph.Scale(_)
-    | @graph.Relu
-    | @graph.Gelu
-    | @graph.Silu
-    | @graph.SwiGlu
-    | @graph.RmsNorm(_)
-    | @graph.Tanh
-    | @graph.Exp
-    | @graph.Log
-    | @graph.Neg
-    | @graph.Sqrt
-    | @graph.MulMat
-    | @graph.Norm(_)
-    | @graph.SoftMax(_)
-    | @graph.Sum(_)
-    | @graph.Transpose
-    | @graph.Permute(_)
-    | @graph.Reshape(_)
-    | @graph.View(_)
-    | @graph.Cpy
-    | @graph.Cont => true
-    _ => false
-  }
+  op_supported(op)
 }
 
 ///|
@@ -217,14 +234,13 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
   graph,
   slice,
 ) {
-  let builder = @moonwnpu.GraphBuilder::new(self.ctx)
   let nodes = graph.nodes()
-  let first = slice.first()
-  let last = slice.last()
+  let (first, last) = (slice.first(), slice.last())
   if first >= last || first < 0 || last > nodes.length() {
     return
   }
-
+  let sig = slice_signature(nodes, first, last)
+  let builder = @moonwnpu.GraphBuilder::new(self.ctx)
   let operands : Array[(@tensor.Tensor, @moonwnpu.Operand)] = []
   let produced : Array[@tensor.Tensor] = []
   let input_tensors : Array[(String, @moonwnpu.MlTensor)] = []
@@ -297,127 +313,11 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
 
   for idx in first..<last {
     let node = nodes[idx]
-    let src = node.src()
-    let dst = node.dst()
-    let out_op = match node.op() {
-      @graph.Add => {
-        let a = get_or_add_input(src[0])
-        let b = get_or_add_input(src[1])
-        builder.add(a, b) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Sub => {
-        let a = get_or_add_input(src[0])
-        let b = get_or_add_input(src[1])
-        builder.sub(a, b) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Mul => {
-        let a = get_or_add_input(src[0])
-        let b = get_or_add_input(src[1])
-        builder.mul(a, b) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Div => {
-        let a = get_or_add_input(src[0])
-        let b = get_or_add_input(src[1])
-        builder.div(a, b) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Scale(s) => {
-        let a = get_or_add_input(src[0])
-        builder.scale(a, scale=s)
-      }
-      @graph.Relu => builder.relu(get_or_add_input(src[0]))
-      @graph.Gelu => builder.gelu(get_or_add_input(src[0]))
-      @graph.Silu => lower_silu(builder, get_or_add_input(src[0]))
-      @graph.SwiGlu =>
-        lower_swiglu(
-          builder,
-          get_or_add_input(src[0]),
-          get_or_add_input(src[1]),
-        )
-      @graph.RmsNorm(eps) =>
-        lower_rms_norm(builder, get_or_add_input(src[0]), eps)
-      @graph.Tanh => builder.tanh(get_or_add_input(src[0]))
-      @graph.Exp => builder.exp(get_or_add_input(src[0]))
-      @graph.Log => builder.log(get_or_add_input(src[0]))
-      @graph.Neg => builder.neg(get_or_add_input(src[0]))
-      @graph.Sqrt => builder.sqrt(get_or_add_input(src[0]))
-      @graph.MulMat => {
-        // moonggml: a=[K, M] (row-major [M, K]), b=[K, N] (row-major [N, K]),
-        // dst=[M, N] (row-major [N, M]). Compute b @ transpose(a).
-        let a = get_or_add_input(src[0])
-        let b = get_or_add_input(src[1])
-        let perm = swap_last_two_perm(a.shape().length())
-        let at = builder.transpose(a, permutation=perm) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-        builder.matmul(b, at) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Norm(eps) => {
-        let a = get_or_add_input(src[0])
-        builder.layer_normalization(a, epsilon=eps) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.SoftMax(scale) => {
-        let a = get_or_add_input(src[0])
-        let scaled = if scale == 1.0F { a } else { builder.scale(a, scale~) }
-        builder.softmax(scaled, axis=-1) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Sum(axis) => {
-        let a = get_or_add_input(src[0])
-        let r = a.shape().length()
-        let ax = if axis < 0 { 0 } else { r - 1 - axis }
-        let reduced = builder.reduce_sum(a, axis=ax) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-        builder.reshape(reduced, new_shape=row_major_shape(dst)) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Transpose => {
-        let a = get_or_add_input(src[0])
-        let perm = swap_last_two_perm(a.shape().length())
-        builder.transpose(a, permutation=perm) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Permute(axes) => {
-        let a = get_or_add_input(src[0])
-        let r = axes.length()
-        let perm = Array::make(r, 0)
-        for i in 0..<r {
-          perm[r - 1 - i] = r - 1 - axes[i]
-        }
-        builder.transpose(a, permutation=perm) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      @graph.Reshape(_) | @graph.View(_) | @graph.Cpy | @graph.Cont => {
-        let a = get_or_add_input(src[0])
-        builder.reshape(a, new_shape=row_major_shape(dst)) catch {
-          err => raise @tensor.Refused(err.message())
-        }
-      }
-      op =>
-        raise @tensor.Refused("unsupported op in WnpuBackend::compute: \{op}")
-    }
-    operands.push((dst, out_op))
-    produced.push(dst)
+    let out_op = lower_node(builder, node, get_or_add_input)
+    operands.push((node.dst(), out_op))
+    produced.push(node.dst())
   }
 
-  // Collect all produced tensors needed outside this slice (graph outputs or
-  // consumed by later slices), plus the final node's dst if none matched.
   let needed_after : Array[@tensor.Tensor] = []
   for out_t in graph.outputs() {
     if is_produced(out_t) {
@@ -449,8 +349,7 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
   let output_pairs : Array[(String, @tensor.Tensor, @moonwnpu.MlTensor)] = []
   for i, dst in needed_after {
     let name = "out_\{i}"
-    let op = find_operand(dst).unwrap()
-    output_ops[name] = op
+    output_ops[name] = find_operand(dst).unwrap()
     let ml = match self.find_tensor(dst) {
       Some(m) => m
       None => {
@@ -462,8 +361,19 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
     output_pairs.push((name, dst, ml))
   }
 
-  let compiled = builder.build(output_ops) catch {
-    err => raise @tensor.Refused(err.message())
+  let compiled = match self.graph_cache.get(sig) {
+    Some(cached) => {
+      self.cache_hits = self.cache_hits + 1
+      cached
+    }
+    None => {
+      self.cache_misses = self.cache_misses + 1
+      let g = builder.build(output_ops) catch {
+        err => raise @tensor.Refused(err.message())
+      }
+      self.graph_cache[sig] = g
+      g
+    }
   }
   let input_map : Map[String, @moonwnpu.MlTensor] = Map([])
   for entry in input_tensors {
@@ -472,7 +382,6 @@ pub impl @ggml_backend.Backend for WnpuBackend with fn compute(
   self.ctx.dispatch(compiled, input_map, output_tensors) catch {
     err => raise @tensor.Refused(err.message())
   }
-  // Ensure WnpuStorage reflects the latest MlTensor on every output.
   for entry in output_pairs {
     entry.1.set_storage(
       WnpuStorage::new(tensor=entry.2, byte_len=entry.1.byte_len()),

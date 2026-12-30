@@ -8,14 +8,58 @@ import {
 }
 
 // Values
+pub fn lower_gqa(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand, Float) -> @moonwnpu.Operand raise @tensor.Refused
+
+pub fn lower_q4_mulmat(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand, zero_point? : @moonwnpu.Operand) -> @moonwnpu.Operand raise @tensor.Refused
+
+pub fn lower_rope(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand) -> @moonwnpu.Operand raise @tensor.Refused
 
 // Errors
 
 // Types and methods
+pub struct GraphPartitioner {
+  limits : @moonwnpu.OpSupportLimits
+  config : PartitionConfig
+}
+pub fn GraphPartitioner::new(@moonwnpu.OpSupportLimits, config? : PartitionConfig) -> Self
+pub fn GraphPartitioner::partition(Self, @graph.Graph) -> PartitionPlan
+
+pub(all) struct PartitionConfig {
+  min_offload_ops : Int32
+}
+pub fn PartitionConfig::new(min_offload_ops? : Int32) -> Self
+
+#derive(Eq)
+pub(all) enum PartitionKind {
+  Npu
+  Fallback
+}
+
+pub struct PartitionPlan {
+  slices : Array[PartitionSlice]
+  npu_ops : Int32
+  fallback_ops : Int32
+}
+pub fn PartitionPlan::fallback_ops(Self) -> Int32
+pub fn PartitionPlan::npu_ops(Self) -> Int32
+pub fn PartitionPlan::slices(Self) -> Array[PartitionSlice]
+
+pub(all) struct PartitionSlice {
+  kind : PartitionKind
+  first : Int32
+  last : Int32
+}
+pub fn PartitionSlice::len(Self) -> Int32
+
 pub struct WnpuBackend {
   ctx : @moonwnpu.Context
   tensors : Array[(@tensor.Tensor, @moonwnpu.MlTensor)]
+  graph_cache : Map[String, @moonwnpu.CompiledGraph]
+  mut cache_hits : Int32
+  mut cache_misses : Int32
 }
+pub fn WnpuBackend::cache_hits(Self) -> Int32
+pub fn WnpuBackend::cache_misses(Self) -> Int32
 pub fn WnpuBackend::context(Self) -> @moonwnpu.Context
 pub fn WnpuBackend::new(@moonwnpu.Context) -> Self
 pub impl @moonbitstack/moonggml/backend.Backend for WnpuBackend

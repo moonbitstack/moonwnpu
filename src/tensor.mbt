@@ -2,20 +2,58 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-/// An owned device-resident tensor backed by host bytes until exported.
+/// Opaque device-resident handle managed by an `NpuDriver`.
+#derive(Eq, @debug.Debug)
+pub struct DriverTensorHandle {
+  id : Int32
+  driver_name : String
+  mut alive : Bool
+}
+
+///|
+/// Create a live driver tensor handle.
+pub fn DriverTensorHandle::new(
+  id~ : Int32,
+  driver_name~ : String,
+) -> DriverTensorHandle {
+  { id, driver_name, alive: true, }
+}
+
+///|
+/// Return the driver-scoped identifier of this handle.
+pub fn DriverTensorHandle::id(self : DriverTensorHandle) -> Int32 {
+  self.id
+}
+
+///|
+/// Return whether the backing device allocation is still live.
+pub fn DriverTensorHandle::is_alive(self : DriverTensorHandle) -> Bool {
+  self.alive
+}
+
+///|
+/// An owned persistent device-resident tensor (`MLTensor`).
+/// Payload bytes stay inside the bound `NpuDriver` rather than on the host struct.
 pub struct MlTensor {
   id : Int32
   descriptor : TensorDescriptor
-  mut data : Bytes
+  handle : DriverTensorHandle
   mut exported : Bool
   mut destroyed : Bool
   mut wgpu_buf : @moonwgpu.Buffer?
+  mut shared : @interop.SharedBufferHandle?
 }
 
 ///|
 /// Return the context-assigned identifier of this tensor.
 pub fn MlTensor::id(self : MlTensor) -> Int32 {
   self.id
+}
+
+///|
+/// Return the opaque driver handle backing this tensor.
+pub fn MlTensor::handle(self : MlTensor) -> DriverTensorHandle {
+  self.handle
 }
 
 ///|
@@ -37,10 +75,24 @@ pub fn MlTensor::is_destroyed(self : MlTensor) -> Bool {
 }
 
 ///|
-/// Release the tensor and drop any exported GPU buffer reference.
+/// Return the active shared GPU interop handle, if exported.
+pub fn MlTensor::shared_handle(self : MlTensor) -> @interop.SharedBufferHandle? {
+  self.shared
+}
+
+///|
+/// Release the tensor handle and drop any exported GPU buffer reference.
 pub fn MlTensor::destroy(self : MlTensor) -> Unit {
   self.destroyed = true
+  self.handle.alive = false
   self.wgpu_buf = None
+  match self.shared {
+    Some(h) => {
+      ignore(h.reclaim())
+      self.shared = None
+    }
+    None => ()
+  }
 }
 
 ///|

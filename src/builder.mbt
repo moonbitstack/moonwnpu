@@ -119,6 +119,30 @@ fn GraphBuilder::push_unary(
 }
 
 ///|
+fn GraphBuilder::push_reduce(
+  self : GraphBuilder,
+  op : (Int32) -> OpKind,
+  x : Operand,
+  axis : Int32,
+  data_type : DataType,
+) -> Operand raise Refused {
+  let ax = norm_axis(x.descriptor.shape.length(), axis)
+  let out_shape : Array[Int32] = []
+  for i, d in x.descriptor.shape {
+    if i != ax {
+      out_shape.push(d)
+    }
+  }
+  if out_shape.is_empty() {
+    out_shape.push(1)
+  }
+  let descriptor = OperandDescriptor::new(data_type~, shape=out_shape)
+  let id = self.alloc_id()
+  self.nodes.push({ op: op(ax), inputs: [x.id], output: id, descriptor, })
+  { id, descriptor, }
+}
+
+///|
 /// Record elementwise addition with broadcasting.
 pub fn GraphBuilder::add(
   self : GraphBuilder,
@@ -170,20 +194,18 @@ pub fn GraphBuilder::matmul(
   }
   let sa = a.descriptor.shape
   let sb = b.descriptor.shape
-  let ra = sa.length()
-  let rb = sb.length()
+  let (ra, rb) = (sa.length(), sb.length())
   if ra < 2 || rb < 2 {
     raise Refused("matmul requires rank >= 2")
   }
-  let m = sa[ra - 2]
-  let k = sa[ra - 1]
-  let kb = sb[rb - 2]
-  let n = sb[rb - 1]
+  let (m, k, kb, n) = (sa[ra - 2], sa[ra - 1], sb[rb - 2], sb[rb - 1])
   if k != kb {
     raise Refused("matmul inner dimension mismatch: \{k} != \{kb}")
   }
-  let batch = broadcast_shape(sa[:ra - 2].to_owned(), sb[:rb - 2].to_owned())
-  let out_shape = batch.copy()
+  let out_shape = broadcast_shape(
+    sa[:ra - 2].to_owned(),
+    sb[:rb - 2].to_owned(),
+  ).copy()
   out_shape.push(m)
   out_shape.push(n)
   let descriptor = OperandDescriptor::new(
@@ -260,11 +282,7 @@ pub fn GraphBuilder::softmax(
   x : Operand,
   axis~ : Int32 = -1,
 ) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  let ax = if axis < 0 { r + axis } else { axis }
-  if ax < 0 || ax >= r {
-    raise Refused("softmax axis out of bounds: \{axis}")
-  }
+  let ax = norm_axis(x.descriptor.shape.length(), axis)
   self.push_unary(Softmax(ax), x)
 }
 
@@ -279,253 +297,6 @@ pub fn GraphBuilder::layer_normalization(
     raise Refused("layerNormalization requires rank >= 1")
   }
   self.push_unary(LayerNormalization(epsilon), x)
-}
-
-///|
-/// Record a reshape, refusing a new shape with a different element count.
-pub fn GraphBuilder::reshape(
-  self : GraphBuilder,
-  x : Operand,
-  new_shape~ : Array[Int32],
-) -> Operand raise Refused {
-  let old_n = x.descriptor.element_count()
-  let new_desc = OperandDescriptor::new(
-    data_type=x.descriptor.data_type,
-    shape=new_shape,
-  )
-  let new_n = new_desc.element_count()
-  if old_n != new_n {
-    raise Refused("reshape element count mismatch: \{old_n} != \{new_n}")
-  }
-  let id = self.alloc_id()
-  self.nodes.push({
-    op: Reshape(new_shape.copy()),
-    inputs: [x.id],
-    output: id,
-    descriptor: new_desc,
-  })
-  { id, descriptor: new_desc, }
-}
-
-///|
-/// Record a transpose for the given permutation.
-pub fn GraphBuilder::transpose(
-  self : GraphBuilder,
-  x : Operand,
-  permutation~ : Array[Int32],
-) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  if permutation.length() != r {
-    raise Refused(
-      "transpose permutation length \{permutation.length()} != rank \{r}",
-    )
-  }
-  let seen = Array::make(r, false)
-  let out_shape = Array::make(r, 1)
-  for i in 0..<r {
-    let p = permutation[i]
-    if p < 0 || p >= r || seen[p] {
-      raise Refused("invalid transpose permutation")
-    }
-    seen[p] = true
-    out_shape[i] = x.descriptor.shape[p]
-  }
-  let descriptor = OperandDescriptor::new(
-    data_type=x.descriptor.data_type,
-    shape=out_shape,
-  )
-  let id = self.alloc_id()
-  self.nodes.push({
-    op: Transpose(permutation.copy()),
-    inputs: [x.id],
-    output: id,
-    descriptor,
-  })
-  { id, descriptor, }
-}
-
-///|
-/// Record a sum reduction over `axis`, keeping reduced axes as size one.
-pub fn GraphBuilder::reduce_sum(
-  self : GraphBuilder,
-  x : Operand,
-  axis~ : Int32 = -1,
-) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  let ax = if axis < 0 { r + axis } else { axis }
-  if ax < 0 || ax >= r {
-    raise Refused("reduceSum axis out of bounds: \{axis}")
-  }
-  let out_shape : Array[Int32] = []
-  for i, d in x.descriptor.shape {
-    if i != ax {
-      out_shape.push(d)
-    }
-  }
-  if out_shape.is_empty() {
-    out_shape.push(1)
-  }
-  let descriptor = OperandDescriptor::new(
-    data_type=x.descriptor.data_type,
-    shape=out_shape,
-  )
-  let id = self.alloc_id()
-  self.nodes.push({ op: ReduceSum(ax), inputs: [x.id], output: id, descriptor, })
-  { id, descriptor, }
-}
-
-///|
-/// Elementwise select: chooses `a` where `cond > 0`, otherwise `b`.
-pub fn GraphBuilder::where_(
-  self : GraphBuilder,
-  cond : Operand,
-  a : Operand,
-  b : Operand,
-) -> Operand raise Refused {
-  let out_shape = broadcast_shape(a.descriptor.shape, b.descriptor.shape)
-  let descriptor = OperandDescriptor::new(
-    data_type=a.descriptor.data_type,
-    shape=out_shape,
-  )
-  let id = self.alloc_id()
-  self.nodes.push({
-    op: Where,
-    inputs: [cond.id, a.id, b.id],
-    output: id,
-    descriptor,
-  })
-  { id, descriptor, }
-}
-
-///|
-/// Clamps elements of `x` into `[lo, hi]`.
-pub fn GraphBuilder::clamp(
-  self : GraphBuilder,
-  x : Operand,
-  lo~ : Float,
-  hi~ : Float,
-) -> Operand {
-  self.push_unary(Clamp(lo, hi), x)
-}
-
-///|
-/// Record a mean reduction over `axis`.
-pub fn GraphBuilder::reduce_mean(
-  self : GraphBuilder,
-  x : Operand,
-  axis~ : Int32 = -1,
-) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  let ax = if axis < 0 { r + axis } else { axis }
-  if ax < 0 || ax >= r {
-    raise Refused("reduceMean axis out of bounds: \{axis}")
-  }
-  let out_shape : Array[Int32] = []
-  for i, d in x.descriptor.shape {
-    if i != ax {
-      out_shape.push(d)
-    }
-  }
-  if out_shape.is_empty() {
-    out_shape.push(1)
-  }
-  let descriptor = OperandDescriptor::new(
-    data_type=x.descriptor.data_type,
-    shape=out_shape,
-  )
-  let id = self.alloc_id()
-  self.nodes.push({
-    op: ReduceMean(ax),
-    inputs: [x.id],
-    output: id,
-    descriptor,
-  })
-  { id, descriptor, }
-}
-
-///|
-/// Record a max reduction over `axis`.
-pub fn GraphBuilder::reduce_max(
-  self : GraphBuilder,
-  x : Operand,
-  axis~ : Int32 = -1,
-) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  let ax = if axis < 0 { r + axis } else { axis }
-  if ax < 0 || ax >= r {
-    raise Refused("reduceMax axis out of bounds: \{axis}")
-  }
-  let out_shape : Array[Int32] = []
-  for i, d in x.descriptor.shape {
-    if i != ax {
-      out_shape.push(d)
-    }
-  }
-  if out_shape.is_empty() {
-    out_shape.push(1)
-  }
-  let descriptor = OperandDescriptor::new(
-    data_type=x.descriptor.data_type,
-    shape=out_shape,
-  )
-  let id = self.alloc_id()
-  self.nodes.push({ op: ReduceMax(ax), inputs: [x.id], output: id, descriptor, })
-  { id, descriptor, }
-}
-
-///|
-/// Record an argMax reduction along `axis`, returning `Int32` indices.
-pub fn GraphBuilder::arg_max(
-  self : GraphBuilder,
-  x : Operand,
-  axis~ : Int32 = -1,
-) -> Operand raise Refused {
-  let r = x.descriptor.shape.length()
-  let ax = if axis < 0 { r + axis } else { axis }
-  if ax < 0 || ax >= r {
-    raise Refused("argMax axis out of bounds: \{axis}")
-  }
-  let out_shape : Array[Int32] = []
-  for i, d in x.descriptor.shape {
-    if i != ax {
-      out_shape.push(d)
-    }
-  }
-  if out_shape.is_empty() {
-    out_shape.push(1)
-  }
-  let descriptor = OperandDescriptor::new(data_type=Int32, shape=out_shape)
-  let id = self.alloc_id()
-  self.nodes.push({ op: ArgMax(ax), inputs: [x.id], output: id, descriptor, })
-  { id, descriptor, }
-}
-
-///|
-/// Affine quantization `clamp(round(x / scale) + zero_point, -128, 127)`.
-pub fn GraphBuilder::quantize_linear(
-  self : GraphBuilder,
-  x : Operand,
-  scale~ : Float,
-  zero_point~ : Int32 = 0,
-) -> Operand raise Refused {
-  if scale <= 0.0F {
-    raise Refused("quantizeLinear scale must be positive")
-  }
-  self.push_unary(QuantizeLinear(scale, zero_point), x)
-}
-
-///|
-/// Affine dequantization `(x - zero_point) * scale`.
-pub fn GraphBuilder::dequantize_linear(
-  self : GraphBuilder,
-  x : Operand,
-  scale~ : Float,
-  zero_point~ : Int32 = 0,
-) -> Operand raise Refused {
-  if scale <= 0.0F {
-    raise Refused("dequantizeLinear scale must be positive")
-  }
-  self.push_unary(DequantizeLinear(scale, zero_point), x)
 }
 
 ///|

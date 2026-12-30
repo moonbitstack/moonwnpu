@@ -93,16 +93,65 @@ pub(all) enum DataType {
   Uint64
   Int8
   Uint8
+  Int4
+  Uint4
 }
 
 ///|
-/// Return the byte width of one element of this data type.
+/// Return the bit width of one element of this data type.
+pub fn DataType::bit_width(self : DataType) -> Int32 {
+  match self {
+    Float32 | Int32 | Uint32 => 32
+    Float16 => 16
+    Int64 | Uint64 => 64
+    Int8 | Uint8 => 8
+    Int4 | Uint4 => 4
+  }
+}
+
+///|
+/// Return the byte width of one element (1 for sub-byte `Int4`/`Uint4` packing unit).
 pub fn DataType::byte_size(self : DataType) -> Int32 {
   match self {
     Float32 | Int32 | Uint32 => 4
     Float16 => 2
     Int64 | Uint64 => 8
-    Int8 | Uint8 => 1
+    Int8 | Uint8 | Int4 | Uint4 => 1
+  }
+}
+
+///|
+/// Return the stable numeric code for this data type.
+pub fn DataType::code(self : DataType) -> Int32 {
+  match self {
+    Float32 => 0
+    Float16 => 1
+    Int32 => 2
+    Uint32 => 3
+    Int64 => 4
+    Uint64 => 5
+    Int8 => 6
+    Uint8 => 7
+    Int4 => 8
+    Uint4 => 9
+  }
+}
+
+///|
+/// Decode a `DataType` from its stable numeric code.
+pub fn DataType::of(code : Int32) -> DataType raise Refused {
+  match code {
+    0 => Float32
+    1 => Float16
+    2 => Int32
+    3 => Uint32
+    4 => Int64
+    5 => Uint64
+    6 => Int8
+    7 => Uint8
+    8 => Int4
+    9 => Uint4
+    _ => raise Refused("unknown DataType code: \{code}")
   }
 }
 
@@ -142,12 +191,15 @@ pub fn OperandDescriptor::element_count(
 }
 
 ///|
-/// Return the tensor size in bytes, refusing shapes that overflow Int32.
+/// Return the tensor size in bytes, using ceiling packing `(n + 1) / 2` for `Int4`/`Uint4`.
 pub fn OperandDescriptor::byte_length(
   self : OperandDescriptor,
 ) -> Int32 raise Refused {
   let count = self.element_count().to_int64()
-  let bytes = count * self.data_type.byte_size().to_int64()
+  let bytes = match self.data_type {
+    Int4 | Uint4 => (count + 1L) / 2L
+    _ => count * self.data_type.byte_size().to_int64()
+  }
   if bytes > 2147483647L {
     raise Refused("operand byte length overflows Int32")
   }
@@ -202,52 +254,80 @@ pub fn TensorDescriptor::byte_length(
 }
 
 ///|
-/// Supported data types and maximum rank for a category of operators.
+/// Padding mode for `pad`.
 #derive(Eq, @debug.Debug)
-pub(all) struct OpLimits {
-  data_types : Array[DataType]
-  max_rank : Int32
+pub(all) enum PadMode {
+  Constant
+  Edge
+  Reflection
 }
 
 ///|
-/// Create operator limits with default Float32/Float16/Int32 support and rank 8.
-pub fn OpLimits::new(
-  data_types~ : Array[DataType] = [Float32, Float16, Int32],
-  max_rank~ : Int32 = 8,
-) -> OpLimits {
-  { data_types: data_types.copy(), max_rank, }
-}
-
-///|
-/// Operator support limits reported by an `NpuDriver`.
+/// Pooling reduction kind for `pool2d`.
 #derive(Eq, @debug.Debug)
-pub(all) struct OpSupportLimits {
-  preferred_input_layout : String
-  max_tensor_byte_length : Int64
-  input : OpLimits
-  output : OpLimits
-  add : OpLimits
-  matmul : OpLimits
-  softmax : OpLimits
-  layer_normalization : OpLimits
+pub(all) enum PoolKind {
+  Max
+  Average
+  L2
 }
 
 ///|
-/// Return the default WebNN-style limits: NCHW layout, Float32/Float16 operators, rank 4 softmax and normalization.
-pub fn OpSupportLimits::default_limits() -> OpSupportLimits {
-  let common = OpLimits::new()
+/// Interpolation mode for `resample2d`.
+#derive(Eq, @debug.Debug)
+pub(all) enum ResampleMode {
+  NearestNeighbor
+  Linear
+}
+
+///|
+/// Options for `conv2d` and `conv_transpose2d` (NCHW layout).
+#derive(Eq, @debug.Debug)
+pub(all) struct ConvOptions {
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+  groups : Int32
+}
+
+///|
+/// Create convolution options with default unit stride, zero padding, unit dilation and 1 group.
+pub fn ConvOptions::new(
+  strides~ : Array[Int32] = [1, 1],
+  padding~ : Array[Int32] = [0, 0, 0, 0],
+  dilations~ : Array[Int32] = [1, 1],
+  groups~ : Int32 = 1,
+) -> ConvOptions {
   {
-    preferred_input_layout: "nchw",
-    max_tensor_byte_length: 2147483647L,
-    input: common,
-    output: common,
-    add: common,
-    matmul: common,
-    softmax: OpLimits::new(data_types=[Float32, Float16], max_rank=4),
-    layer_normalization: OpLimits::new(
-      data_types=[Float32, Float16],
-      max_rank=4,
-    ),
+    strides: strides.copy(),
+    padding: padding.copy(),
+    dilations: dilations.copy(),
+    groups,
+  }
+}
+
+///|
+/// Options for `pool2d` (NCHW layout).
+#derive(Eq, @debug.Debug)
+pub(all) struct PoolOptions {
+  window : Array[Int32]
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+}
+
+///|
+/// Create pooling options for a spatial window, stride, padding and dilation.
+pub fn PoolOptions::new(
+  window~ : Array[Int32] = [2, 2],
+  strides~ : Array[Int32] = [1, 1],
+  padding~ : Array[Int32] = [0, 0, 0, 0],
+  dilations~ : Array[Int32] = [1, 1],
+) -> PoolOptions {
+  {
+    window: window.copy(),
+    strides: strides.copy(),
+    padding: padding.copy(),
+    dilations: dilations.copy(),
   }
 }
 
@@ -281,159 +361,40 @@ pub(all) enum OpKind {
   ArgMax(Int32)
   QuantizeLinear(Float, Int32)
   DequantizeLinear(Float, Int32)
-}
-
-///|
-/// A named graph input and its operand descriptor.
-#derive(Eq, @debug.Debug)
-pub struct GraphInput {
-  id : Int32
-  name : String
-  descriptor : OperandDescriptor
-}
-
-///|
-/// Return the operand id assigned to this input.
-pub fn GraphInput::id(self : GraphInput) -> Int32 {
-  self.id
-}
-
-///|
-/// Return the input name used when binding tensors.
-pub fn GraphInput::name(self : GraphInput) -> String {
-  self.name
-}
-
-///|
-/// Return the operand descriptor of this input.
-pub fn GraphInput::descriptor(self : GraphInput) -> OperandDescriptor {
-  self.descriptor
-}
-
-///|
-/// A constant operand and its raw little-endian bytes.
-#derive(Eq, @debug.Debug)
-pub struct GraphConstant {
-  id : Int32
-  descriptor : OperandDescriptor
-  data : Bytes
-}
-
-///|
-/// Return the operand id assigned to this constant.
-pub fn GraphConstant::id(self : GraphConstant) -> Int32 {
-  self.id
-}
-
-///|
-/// Return the operand descriptor of this constant.
-pub fn GraphConstant::descriptor(self : GraphConstant) -> OperandDescriptor {
-  self.descriptor
-}
-
-///|
-/// Return the constant payload bytes.
-pub fn GraphConstant::data(self : GraphConstant) -> Bytes {
-  self.data
-}
-
-///|
-/// One operator node in a compiled graph.
-#derive(Eq, @debug.Debug)
-pub struct GraphNode {
-  op : OpKind
-  inputs : Array[Int32]
-  output : Int32
-  descriptor : OperandDescriptor
-}
-
-///|
-/// Return the operator executed by this node.
-pub fn GraphNode::op(self : GraphNode) -> OpKind {
-  self.op
-}
-
-///|
-/// Return the operand ids consumed by this node.
-pub fn GraphNode::inputs(self : GraphNode) -> Array[Int32] {
-  self.inputs
-}
-
-///|
-/// Return the operand id produced by this node.
-pub fn GraphNode::output(self : GraphNode) -> Int32 {
-  self.output
-}
-
-///|
-/// Return the output descriptor of this node.
-pub fn GraphNode::descriptor(self : GraphNode) -> OperandDescriptor {
-  self.descriptor
-}
-
-///|
-/// A named graph output and its operand descriptor.
-#derive(Eq, @debug.Debug)
-pub struct GraphOutput {
-  id : Int32
-  name : String
-  descriptor : OperandDescriptor
-}
-
-///|
-/// Return the operand id of this output.
-pub fn GraphOutput::id(self : GraphOutput) -> Int32 {
-  self.id
-}
-
-///|
-/// Return the output name used when binding tensors.
-pub fn GraphOutput::name(self : GraphOutput) -> String {
-  self.name
-}
-
-///|
-/// Return the operand descriptor of this output.
-pub fn GraphOutput::descriptor(self : GraphOutput) -> OperandDescriptor {
-  self.descriptor
-}
-
-///|
-/// A compiled, driver-approved graph ready for dispatch.
-pub struct CompiledGraph {
-  inputs : Array[GraphInput]
-  constants : Array[GraphConstant]
-  nodes : Array[GraphNode]
-  outputs : Array[GraphOutput]
-  driver_name : String
-}
-
-///|
-/// Return the graph inputs in declaration order.
-pub fn CompiledGraph::inputs(self : CompiledGraph) -> Array[GraphInput] {
-  self.inputs
-}
-
-///|
-/// Return the graph constants in declaration order.
-pub fn CompiledGraph::constants(self : CompiledGraph) -> Array[GraphConstant] {
-  self.constants
-}
-
-///|
-/// Return the operator nodes in topological order.
-pub fn CompiledGraph::nodes(self : CompiledGraph) -> Array[GraphNode] {
-  self.nodes
-}
-
-///|
-/// Return the declared graph outputs.
-pub fn CompiledGraph::outputs(self : CompiledGraph) -> Array[GraphOutput] {
-  self.outputs
-}
-
-///|
-/// Return the name of the driver that compiled this graph.
-pub fn CompiledGraph::driver_name(self : CompiledGraph) -> String {
-  self.driver_name
+  QuantizeTensor
+  DequantizeTensor
+  Concat(Int32)
+  Split(Int32, Array[Int32])
+  Slice(Array[Int32], Array[Int32])
+  Expand(Array[Int32])
+  Gather(Int32)
+  GatherElements(Int32)
+  GatherNd
+  ScatterElements(Int32)
+  ScatterNd
+  Pad(Array[Int32], PadMode, Float)
+  Tile(Array[Int32])
+  Triangular(Bool, Int32)
+  Cast(DataType)
+  ArgMin(Int32)
+  ReduceMin(Int32)
+  ReduceProd(Int32)
+  ReduceL1(Int32)
+  ReduceL2(Int32)
+  ReduceLogSumExp(Int32)
+  Conv2d(ConvOptions)
+  ConvTranspose2d(ConvOptions)
+  Pool2d(PoolKind, PoolOptions)
+  Resample2d(ResampleMode, Array[Int32])
+  Gemm(Float, Float, Bool, Bool)
+  BatchNormalization(Float, Int32)
+  InstanceNormalization(Float)
+  Elu(Float)
+  LeakyRelu(Float)
+  HardSigmoid(Float, Float)
+  HardSwish
+  Softplus
+  Prelu
+  Lstm(Int32, Bool)
+  Gru(Int32, Bool)
 }

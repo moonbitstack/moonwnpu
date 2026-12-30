@@ -11,6 +11,7 @@ pub struct Context {
   mut next_tensor_id : Int32
   mut zero_copy_exports : Int32
   host_copy_bytes : Int64
+  mut host_readback_bytes : Int64
 }
 
 ///|
@@ -23,14 +24,16 @@ pub fn Context::from_navigator(
       "WebNN navigator.ml is unavailable on this runtime; use Context::reference or Context::from_driver",
     )
   }
+  let driver = navigator_driver(options)
   {
-    driver: RefNpuDriver::new(name="webnn-navigator"),
+    driver,
     opts: options,
     wgpu: None,
     lost: false,
     next_tensor_id: 1,
     zero_copy_exports: 0,
     host_copy_bytes: 0L,
+    host_readback_bytes: 0L,
   }
 }
 
@@ -49,6 +52,7 @@ pub fn Context::from_wgpu(
     next_tensor_id: 1,
     zero_copy_exports: 0,
     host_copy_bytes: 0L,
+    host_readback_bytes: 0L,
   }
 }
 
@@ -67,6 +71,7 @@ pub fn Context::from_driver(
     next_tensor_id: 1,
     zero_copy_exports: 0,
     host_copy_bytes: 0L,
+    host_readback_bytes: 0L,
   }
 }
 
@@ -84,6 +89,7 @@ pub fn Context::reference(
     next_tensor_id: 1,
     zero_copy_exports: 0,
     host_copy_bytes: 0L,
+    host_readback_bytes: 0L,
   }
 }
 
@@ -94,9 +100,15 @@ pub fn Context::zero_copy_exports(self : Context) -> Int32 {
 }
 
 ///|
-/// Host bytes copied during `export_to_wgpu` handoffs (0 on zero-copy path).
+/// Host bytes copied during `export_to_wgpu` / `export_shared_buffer` handoffs (0 on zero-copy path).
 pub fn Context::host_copy_bytes(self : Context) -> Int64 {
   self.host_copy_bytes
+}
+
+///|
+/// Host bytes read back from device-resident tensors via `read_tensor` / `read_tensor_into`.
+pub fn Context::host_readback_bytes(self : Context) -> Int64 {
+  self.host_readback_bytes
 }
 
 ///|
@@ -167,12 +179,12 @@ pub fn[R] Context::with_tensor(
 ) -> R raise {
   ignore(loc)
   let tensor = self.create_tensor(descriptor)
-  defer tensor.destroy()
+  defer self.destroy_tensor(tensor)
   f(tensor)
 }
 
 ///|
-/// Allocate a zero-initialized tensor described by `descriptor`.
+/// Allocate a zero-initialized device-resident tensor described by `descriptor`.
 pub fn Context::create_tensor(
   self : Context,
   descriptor : TensorDescriptor,
@@ -180,25 +192,47 @@ pub fn Context::create_tensor(
   if self.lost {
     raise Refused("context is lost")
   }
-  let byte_len = descriptor.byte_length()
+  ignore(descriptor.byte_length())
   let id = self.next_tensor_id
   self.next_tensor_id = self.next_tensor_id + 1
+  let handle = DriverTensorHandle::new(id~, driver_name=self.driver.name())
+  self.driver.create_tensor(handle, descriptor)
   {
     id,
     descriptor,
-    data: Bytes::make(byte_len, b'\x00'),
+    handle,
     exported: false,
     destroyed: false,
     wgpu_buf: None,
+    shared: None,
   }
 }
 
 ///|
-/// Write bytes into a writable, non-exported tensor after checking the exact byte length.
+/// Destroy a tensor and notify the bound driver to release its device allocation.
+pub fn Context::destroy_tensor(self : Context, tensor : MlTensor) -> Unit {
+  if !tensor.destroyed {
+    self.driver.destroy_tensor(tensor.handle)
+    tensor.destroy()
+  }
+}
+
+///|
+/// Write bytes into a writable, non-exported resident tensor after checking the exact byte length.
 pub fn Context::write_tensor(
   self : Context,
   tensor : MlTensor,
   data : Bytes,
+) -> Unit raise Refused {
+  self.write_tensor_view(tensor, data[:])
+}
+
+///|
+/// Write a `BytesView` into a writable, non-exported resident tensor with zero extra slicing copy.
+pub fn Context::write_tensor_view(
+  self : Context,
+  tensor : MlTensor,
+  data : BytesView,
 ) -> Unit raise Refused {
   if self.lost {
     raise Refused("context is lost")
@@ -218,11 +252,11 @@ pub fn Context::write_tensor(
       "write_tensor byte length mismatch: expected \{expected}, got \{data.length()}",
     )
   }
-  tensor.data = data
+  self.driver.write_tensor(tensor.handle, data)
 }
 
 ///|
-/// Read bytes from a readable, non-exported tensor.
+/// Read bytes from a readable, non-exported resident tensor.
 pub fn Context::read_tensor(
   self : Context,
   tensor : MlTensor,
@@ -239,7 +273,30 @@ pub fn Context::read_tensor(
   if !tensor.descriptor.readable {
     raise Refused("MlTensor is not readable")
   }
-  tensor.data
+  let byte_len = tensor.descriptor.byte_length()
+  let bytes = self.driver.read_tensor(tensor.handle, byte_len)
+  self.host_readback_bytes = self.host_readback_bytes +
+    bytes.length().to_int64()
+  bytes
+}
+
+///|
+/// Read a resident tensor into a caller-owned mutable byte slice.
+pub fn Context::read_tensor_into(
+  self : Context,
+  tensor : MlTensor,
+  dst : @slice.MutByteSlice,
+) -> Int32 raise Refused {
+  let bytes = self.read_tensor(tensor)
+  if dst.length() < bytes.length() {
+    raise Refused(
+      "read_tensor_into destination too small: need \{bytes.length()}, got \{dst.length()}",
+    )
+  }
+  for i in 0..<bytes.length() {
+    dst[i] = bytes[i]
+  }
+  bytes.length()
 }
 
 ///|
@@ -254,107 +311,4 @@ pub fn Context::dispatch(
     raise Refused("context is lost")
   }
   self.driver.dispatch(graph, inputs, outputs)
-}
-
-///|
-/// Export an `exportable_to_gpu` tensor to a `moonwgpu` storage buffer and mark it exported.
-pub fn Context::export_to_wgpu(
-  self : Context,
-  tensor : MlTensor,
-) -> @moonwgpu.Buffer raise Refused {
-  if self.lost {
-    raise Refused("context is lost")
-  }
-  if tensor.destroyed {
-    raise Refused("cannot export destroyed MlTensor")
-  }
-  if !tensor.descriptor.exportable_to_gpu {
-    raise Refused("MlTensor does not have exportable_to_gpu=true")
-  }
-  if tensor.exported {
-    raise Refused("MlTensor is already exported to GPU")
-  }
-  let device = match self.wgpu {
-    Some(d) => d
-    None => raise Refused("Context has no WGPU device; use Context::from_wgpu")
-  }
-  let raw_len = tensor.descriptor.byte_length()
-  let size = if raw_len < 4 { 4 } else { raw_len }
-  let buf = device.create_buffer(
-    descriptor=@types.BufferDescriptor::new(
-      size~,
-      usage=@types.BufferUsages::storage() |
-        @types.BufferUsages::copy_src() |
-        @types.BufferUsages::copy_dst(),
-    ),
-  ) catch {
-    err => raise Refused(err.message())
-  }
-  let upload_bytes = if raw_len == size {
-    tensor.data
-  } else {
-    let padded = FixedArray::make(size, b'\x00')
-    for i in 0..<raw_len {
-      padded[i] = tensor.data[i]
-    }
-    Bytes::from_array(padded[:])
-  }
-  device.queue().write_buffer(buffer=buf, offset=0, data=upload_bytes) catch {
-    err => raise Refused(err.message())
-  }
-  tensor.exported = true
-  tensor.wgpu_buf = Some(buf)
-  self.zero_copy_exports = self.zero_copy_exports + 1
-  buf
-}
-
-///|
-/// Import a `moonwgpu` buffer into a new tensor by copying it back through a staging buffer.
-pub fn Context::from_wgpu_buffer(
-  self : Context,
-  buffer : @moonwgpu.Buffer,
-  descriptor : TensorDescriptor,
-) -> MlTensor raise Refused {
-  if self.lost {
-    raise Refused("context is lost")
-  }
-  let device = match self.wgpu {
-    Some(d) => d
-    None => raise Refused("Context has no WGPU device; use Context::from_wgpu")
-  }
-  let raw_len = descriptor.byte_length()
-  let size = if raw_len < 4 { 4 } else { raw_len }
-  let staging = device.create_buffer(
-    descriptor=@types.BufferDescriptor::new(
-      size~,
-      usage=@types.BufferUsages::copy_dst() | @types.BufferUsages::map_read(),
-    ),
-  ) catch {
-    err => raise Refused(err.message())
-  }
-  let enc = device.create_command_encoder(label="moonwnpu_import")
-  enc.copy_buffer_to_buffer(
-    source=buffer,
-    source_offset=0,
-    destination=staging,
-    destination_offset=0,
-    size~,
-  ) catch {
-    err => raise Refused(err.message())
-  }
-  let cmd = enc.finish() catch { err => raise Refused(err.message()) }
-  device.queue().submit(command_buffers=[cmd]) catch {
-    err => raise Refused(err.message())
-  }
-  staging.map_read() catch {
-    err => raise Refused(err.message())
-  }
-  let mapped = staging.get_mapped_range() catch {
-    err => raise Refused(err.message())
-  }
-  staging.unmap()
-  let bytes = if raw_len == size { mapped } else { mapped[:raw_len].to_owned() }
-  let tensor = self.create_tensor(descriptor)
-  tensor.data = bytes
-  tensor
 }

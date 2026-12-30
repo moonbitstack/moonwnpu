@@ -54,7 +54,7 @@
   <main class="sheet" id="main">
     <section class="mass pagehead">
       <div>
-        <span class="micro">v0.1.8 · 3 packages · 130 declarations</span>
+        <span class="micro">v0.2.0 · 3 packages · 228 declarations</span>
         <h1 data-en="The whole public face, etched once" data-zh="公开接口，一次蚀刻">The whole public face, etched once</h1>
         <p data-en="Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase." data-zh="由各子包的 pkg.generated.mbti 与声明旁的文档注释生成，页面与源码因此不会各说一套。可在下方按名称、类型或短语筛选。">Generated from every package's pkg.generated.mbti and the doc comments beside the declarations, so the page and the source cannot disagree. Filter the wafer below by name, type or phrase.</p>
       </div>
@@ -67,9 +67,9 @@
     <div class="docgrid">
       <aside class="rail" aria-label="Packages">
         <span class="rail-title" data-en="Packages" data-zh="子包目录">Packages</span>
-        <a href="#pkg-root"><b>01</b><span>moonwnpu</span><small>118</small></a>
-          <a href="#pkg-backend"><b>02</b><span>backend</span><small>8</small></a>
-          <a href="#pkg-laws"><b>03</b><span>laws</span><small>4</small></a>
+        <a href="#pkg-root"><b>01</b><span>moonwnpu</span><small>191</small></a>
+          <a href="#pkg-backend"><b>02</b><span>backend</span><small>25</small></a>
+          <a href="#pkg-laws"><b>03</b><span>laws</span><small>12</small></a>
       </aside>
 
       <div class="docbody">
@@ -84,7 +84,7 @@
         <header class="pkg-head">
           <span class="pkg-index">01</span>
           <h2>moonbitstack/moonwnpu</h2>
-          <span class="micro micro--bare">118 items</span>
+          <span class="micro micro--bare">191 items</span>
         </header>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn bytes_from_f32(Array[Float]) -&gt; Bytes</pre>
@@ -95,12 +95,52 @@
           <p class="decl-doc">Decode little-endian bytes into Float32 values; refuses lengths that are not a multiple of four.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn op_limit_key(OpKind) -&gt; String</pre>
+          <p class="decl-doc">Return a stable string key for an operator kind used in limit lookup tables.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn webnn_available() -&gt; Bool</pre>
           <p class="decl-doc">Return whether the current runtime exposes `navigator.ml`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn[R] with_context(options? : ContextOptions, (Context) -&gt; R raise, loc~ : SourceLoc) -&gt; R raise</pre>
           <p class="decl-doc">Create a reference `Context`, pass it to `f`, and destroy it via `defer` even if `f` raises.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) suberror Broken {
+  Broken(String)
+}</pre>
+          <p class="decl-doc">Raised when the underlying NPU device or driver context fails unexpectedly.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Broken::message(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the human-readable reason carried by this failure.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl Show for Broken</pre>
+          <p class="decl-doc">Implements `Show` for `Broken`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl @moonward.ErrorClassified for Broken</pre>
+          <p class="decl-doc">Implements `@moonward.ErrorClassified` for `Broken`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) suberror Exceeded {
+  Exceeded(String)
+}</pre>
+          <p class="decl-doc">Raised when a tensor, rank or hardware limit is exceeded.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Exceeded::message(Self) -&gt; String</pre>
+          <p class="decl-doc">Return the human-readable reason carried by this limit violation.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl Show for Exceeded</pre>
+          <p class="decl-doc">Implements `Show` for `Exceeded`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl @moonward.ErrorClassified for Exceeded</pre>
+          <p class="decl-doc">Implements `@moonward.ErrorClassified` for `Exceeded`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) suberror Refused {
@@ -115,6 +155,10 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub impl Show for Refused</pre>
           <p class="decl-doc">Implements `Show` for `Refused`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub impl @moonward.ErrorClassified for Refused</pre>
+          <p class="decl-doc">Implements `@moonward.ErrorClassified` for `Refused`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub struct CompiledGraph {
@@ -155,6 +199,7 @@
   mut next_tensor_id : Int32
   mut zero_copy_exports : Int32
   host_copy_bytes : Int64
+  mut host_readback_bytes : Int64
 }</pre>
           <p class="decl-doc">A WebNN execution context bound to an `NpuDriver` and an optional `moonwgpu` device.</p>
         </div>
@@ -164,11 +209,15 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::create_tensor(Self, TensorDescriptor) -&gt; MlTensor raise Refused</pre>
-          <p class="decl-doc">Allocate a zero-initialized tensor described by `descriptor`.</p>
+          <p class="decl-doc">Allocate a zero-initialized device-resident tensor described by `descriptor`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::destroy(Self) -&gt; Unit</pre>
           <p class="decl-doc">Mark the context as lost; subsequent operations refuse.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::destroy_tensor(Self, MlTensor) -&gt; Unit</pre>
+          <p class="decl-doc">Destroy a tensor and notify the bound driver to release its device allocation.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -&gt; Unit raise Refused</pre>
@@ -179,8 +228,12 @@
           <p class="decl-doc">Return the name of the bound driver.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::export_shared_buffer(Self, MlTensor, backing? : @interop.SharedBacking) -&gt; @interop.SharedBufferHandle raise Refused</pre>
+          <p class="decl-doc">Export a resident `MlTensor` as a zero-copy `@moonwgpu/interop.SharedBufferHandle`. Rejects destroyed, non-exportable, or already-exported tensors.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::export_to_wgpu(Self, MlTensor) -&gt; @moonwgpu.Buffer raise Refused</pre>
-          <p class="decl-doc">Export an `exportable_to_gpu` tensor to a `moonwgpu` storage buffer and mark it exported.</p>
+          <p class="decl-doc">Export an `exportable_to_gpu` resident tensor to a `@moonwgpu.Buffer` and mark it exported.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::from_driver(&amp;NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -&gt; Self</pre>
@@ -196,11 +249,19 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -&gt; MlTensor raise Refused</pre>
-          <p class="decl-doc">Import a `moonwgpu` buffer into a new tensor by copying it back through a staging buffer.</p>
+          <p class="decl-doc">Import a `@moonwgpu.Buffer` into a new resident tensor by reading through a staging buffer.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::host_copy_bytes(Self) -&gt; Int64</pre>
-          <p class="decl-doc">Host bytes copied during `export_to_wgpu` handoffs (0 on zero-copy path).</p>
+          <p class="decl-doc">Host bytes copied during `export_to_wgpu` / `export_shared_buffer` handoffs (0 on zero-copy path).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::host_readback_bytes(Self) -&gt; Int64</pre>
+          <p class="decl-doc">Host bytes read back from device-resident tensors via `read_tensor` / `read_tensor_into`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::import_shared_buffer(Self, @interop.SharedBufferHandle, TensorDescriptor) -&gt; MlTensor raise Refused</pre>
+          <p class="decl-doc">Import a `@moonwgpu/interop.SharedBufferHandle` into a new resident `MlTensor` with zero host copy metadata.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::is_lost(Self) -&gt; Bool</pre>
@@ -216,7 +277,15 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::read_tensor(Self, MlTensor) -&gt; Bytes raise Refused</pre>
-          <p class="decl-doc">Read bytes from a readable, non-exported tensor.</p>
+          <p class="decl-doc">Read bytes from a readable, non-exported resident tensor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::read_tensor_into(Self, MlTensor, @slice.MutByteSlice) -&gt; Int32 raise Refused</pre>
+          <p class="decl-doc">Read a resident tensor into a caller-owned mutable byte slice.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::reclaim_shared_buffer(Self, MlTensor) -&gt; Unit raise Refused</pre>
+          <p class="decl-doc">Reclaim a previously exported shared handle and return control of the tensor to the NPU context.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -&gt; Self</pre>
@@ -232,7 +301,11 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::write_tensor(Self, MlTensor, Bytes) -&gt; Unit raise Refused</pre>
-          <p class="decl-doc">Write bytes into a writable, non-exported tensor after checking the exact byte length.</p>
+          <p class="decl-doc">Write bytes into a writable, non-exported resident tensor after checking the exact byte length.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn Context::write_tensor_view(Self, MlTensor, BytesView) -&gt; Unit raise Refused</pre>
+          <p class="decl-doc">Write a `BytesView` into a writable, non-exported resident tensor with zero extra slicing copy.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn Context::zero_copy_exports(Self) -&gt; Int32</pre>
@@ -254,6 +327,19 @@
           <p class="decl-doc">Resolve a base `ContextOptions` against flat overrides using `@moonknob` precedence.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct ConvOptions {
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+  groups : Int32
+}</pre>
+          <p class="decl-doc">Options for `conv2d` and `conv_transpose2d` (NCHW layout).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn ConvOptions::new(strides? : Array[Int32], padding? : Array[Int32], dilations? : Array[Int32], groups? : Int32) -&gt; Self</pre>
+          <p class="decl-doc">Create convolution options with default unit stride, zero padding, unit dilation and 1 group.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) enum DataType {
   Float32
   Float16
@@ -263,12 +349,26 @@
   Uint64
   Int8
   Uint8
+  Int4
+  Uint4
 }</pre>
           <p class="decl-doc">Element data types supported by WebNN operands and tensors.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DataType::bit_width(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the bit width of one element of this data type.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn DataType::byte_size(Self) -&gt; Int32</pre>
-          <p class="decl-doc">Return the byte width of one element of this data type.</p>
+          <p class="decl-doc">Return the byte width of one element (1 for sub-byte `Int4`/`Uint4` packing unit).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DataType::code(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the stable numeric code for this data type.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DataType::of(Int32) -&gt; Self raise Refused</pre>
+          <p class="decl-doc">Decode a `DataType` from its stable numeric code.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) enum DeviceType {
@@ -277,6 +377,26 @@
   Cpu
 }</pre>
           <p class="decl-doc">Preferred compute device class for a WebNN context.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct DriverTensorHandle {
+  id : Int32
+  driver_name : String
+  mut alive : Bool
+}</pre>
+          <p class="decl-doc">Opaque device-resident handle managed by an `NpuDriver`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DriverTensorHandle::id(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the driver-scoped identifier of this handle.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DriverTensorHandle::is_alive(Self) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether the backing device allocation is still live.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn DriverTensorHandle::new(id~ : Int32, driver_name~ : String) -&gt; Self</pre>
+          <p class="decl-doc">Create a live driver tensor handle.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub struct GraphBuilder {
@@ -297,44 +417,120 @@
           <p class="decl-doc">Record an argMax reduction along `axis`, returning `Int32` indices.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::arg_min(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record an argMin reduction along `axis`, returning `Int32` indices.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::batch_normalization(Self, Operand, Operand, Operand, scale? : Operand, bias? : Operand, axis? : Int32, epsilon? : Float) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record batch normalization over `axis`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::build(Self, Map[String, Operand]) -&gt; CompiledGraph raise Refused</pre>
           <p class="decl-doc">Finalize the graph for the named outputs and compile it through the context's driver.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::cast(Self, Operand, data_type~ : DataType) -&gt; Operand</pre>
+          <p class="decl-doc">Cast `x` to a target `DataType`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::clamp(Self, Operand, lo~ : Float, hi~ : Float) -&gt; Operand</pre>
           <p class="decl-doc">Clamps elements of `x` into `[lo, hi]`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::concat(Self, Array[Operand], axis~ : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Concatenate tensors along `axis`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Add a constant operand, refusing a payload whose length does not match the descriptor.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::conv2d(Self, Operand, Operand, options? : ConvOptions) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a 2D convolution (`NCHW` input `[N, C, H, W]`, `OIHW` filter `[O, C/g, kH, kW]`).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::conv_transpose2d(Self, Operand, Operand, options? : ConvOptions) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a 2D transposed convolution (`NCHW` input, `IOHW` filter).</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::dequantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Affine dequantization `(x - zero_point) * scale`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::dequantize_tensor(Self, Operand, Operand, zero_point? : Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Per-channel / block-wise dequantization driven by operand `scale` and optional `zero_point`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::div(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record elementwise division with broadcasting.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::elu(Self, Operand, alpha? : Float) -&gt; Operand</pre>
+          <p class="decl-doc">Record an ELU activation with slope `alpha`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::exp(Self, Operand) -&gt; Operand</pre>
           <p class="decl-doc">Record an elementwise exponential.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::expand(Self, Operand, new_shape~ : Array[Int32]) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Broadcast `x` to `new_shape`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gather(Self, Operand, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Gather slices along `axis` indexed by `indices`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gather_elements(Self, Operand, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Gather elements along `axis` using elementwise `indices`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gather_nd(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Gather N-dimensional slices using the last axis of `indices`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gelu(Self, Operand) -&gt; Operand</pre>
           <p class="decl-doc">Record a Gaussian error linear unit.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gemm(Self, Operand, Operand, c? : Operand, alpha? : Float, beta? : Float, a_transpose? : Bool, b_transpose? : Bool) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record general matrix multiplication `alpha * op(A) @ op(B) + beta * C`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::gru(Self, Operand, Operand, Operand, hidden_size~ : Int32, bidirectional? : Bool) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a GRU recurrent layer returning `[steps, dirs, batch, hidden_size]`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::hard_sigmoid(Self, Operand, alpha? : Float, beta? : Float) -&gt; Operand</pre>
+          <p class="decl-doc">Record a hard-sigmoid activation `clamp(alpha * x + beta, 0, 1)`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::hard_swish(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a hard-swish activation `x * clamp((x + 3) / 6, 0, 1)`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::input(Self, String, OperandDescriptor) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Declare a named graph input and return its operand.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::instance_normalization(Self, Operand, scale? : Operand, bias? : Operand, epsilon? : Float) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record instance normalization over spatial dimensions of a rank-4 tensor.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::layer_normalization(Self, Operand, epsilon? : Float) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record layer normalization over the last dimension with `epsilon`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::leaky_relu(Self, Operand, alpha? : Float) -&gt; Operand</pre>
+          <p class="decl-doc">Record a leaky ReLU activation with negative slope `alpha`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::log(Self, Operand) -&gt; Operand</pre>
           <p class="decl-doc">Record an elementwise natural logarithm.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::lstm(Self, Operand, Operand, Operand, hidden_size~ : Int32, bidirectional? : Bool) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record an LSTM recurrent layer returning `[steps, dirs, batch, hidden_size]`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::matmul(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
@@ -353,8 +549,36 @@
           <p class="decl-doc">Create an empty graph builder bound to `ctx`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::pad(Self, Operand, pads~ : Array[Int32], mode? : PadMode, value? : Float) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Pad `x` with `pads` = `[begin0, end0, begin1, end1, ...]`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::pool2d(Self, Operand, kind? : PoolKind, options? : PoolOptions) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a 2D spatial pooling layer (`Max`, `Average`, or `L2`).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::prelu(Self, Operand, Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a parametric ReLU activation with broadcastable `slope`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::quantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Affine quantization `clamp(round(x / scale) + zero_point, -128, 127)`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::quantize_tensor(Self, Operand, Operand, zero_point? : Operand) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Per-channel / block-wise quantization driven by operand `scale` and optional `zero_point`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_l1(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record an L1-norm reduction over `axis`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_l2(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record an L2-norm reduction over `axis`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_log_sum_exp(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a log-sum-exp reduction over `axis`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_max(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
@@ -365,12 +589,24 @@
           <p class="decl-doc">Record a mean reduction over `axis`.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_min(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a min reduction over `axis`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_prod(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a product reduction over `axis`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
-          <p class="decl-doc">Record a sum reduction over `axis`, keeping reduced axes as size one.</p>
+          <p class="decl-doc">Record a sum reduction over `axis`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::relu(Self, Operand) -&gt; Operand</pre>
           <p class="decl-doc">Record a rectified linear unit.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::resample2d(Self, Operand, sizes~ : Array[Int32], mode? : ResampleMode) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Record a 2D spatial resampling (`NearestNeighbor` or `Linear`) to `sizes = [out_h, out_w]`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::reshape(Self, Operand, new_shape~ : Array[Int32]) -&gt; Operand raise Refused</pre>
@@ -381,12 +617,32 @@
           <p class="decl-doc">Record an elementwise multiplication by a scalar.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::scatter_elements(Self, Operand, Operand, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Scatter `updates` into a copy of `x` along `axis` at `indices`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::scatter_nd(Self, Operand, Operand, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Scatter N-dimensional `updates` into a copy of `x` at `indices`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::sigmoid(Self, Operand) -&gt; Operand</pre>
           <p class="decl-doc">Record a logistic sigmoid.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::slice(Self, Operand, starts~ : Array[Int32], sizes~ : Array[Int32]) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Slice a contiguous region starting at `starts` with extent `sizes`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::softmax(Self, Operand, axis? : Int32) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record a softmax over `axis`, refusing axes outside the operand rank.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::softplus(Self, Operand) -&gt; Operand</pre>
+          <p class="decl-doc">Record a softplus activation `ln(1 + exp(x))`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::split(Self, Operand, splits~ : Array[Int32], axis? : Int32) -&gt; Array[Operand] raise Refused</pre>
+          <p class="decl-doc">Split `x` along `axis` into `splits` contiguous slices.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::sqrt(Self, Operand) -&gt; Operand</pre>
@@ -401,8 +657,16 @@
           <p class="decl-doc">Record a hyperbolic tangent.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::tile(Self, Operand, repetitions~ : Array[Int32]) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Repeat `x` along each axis by `repetitions`.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -&gt; Operand raise Refused</pre>
           <p class="decl-doc">Record a transpose for the given permutation.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::triangular(Self, Operand, upper? : Bool, diagonal? : Int32) -&gt; Operand raise Refused</pre>
+          <p class="decl-doc">Return the upper or lower triangular part of the last two dimensions of `x`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn GraphBuilder::where_(Self, Operand, Operand, Operand) -&gt; Operand raise Refused</pre>
@@ -493,12 +757,13 @@
           <pre class="decl-sig" data-nocheck>pub struct MlTensor {
   id : Int32
   descriptor : TensorDescriptor
-  mut data : Bytes
+  handle : DriverTensorHandle
   mut exported : Bool
   mut destroyed : Bool
   mut wgpu_buf : @moonwgpu.Buffer?
+  mut shared : @interop.SharedBufferHandle?
 }</pre>
-          <p class="decl-doc">An owned device-resident tensor backed by host bytes until exported.</p>
+          <p class="decl-doc">An owned persistent device-resident tensor (`MLTensor`). Payload bytes stay inside the bound `NpuDriver` rather than on the host struct.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn MlTensor::descriptor(Self) -&gt; TensorDescriptor</pre>
@@ -506,7 +771,11 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn MlTensor::destroy(Self) -&gt; Unit</pre>
-          <p class="decl-doc">Release the tensor and drop any exported GPU buffer reference.</p>
+          <p class="decl-doc">Release the tensor handle and drop any exported GPU buffer reference.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::handle(Self) -&gt; DriverTensorHandle</pre>
+          <p class="decl-doc">Return the opaque driver handle backing this tensor.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn MlTensor::id(Self) -&gt; Int32</pre>
@@ -519,6 +788,10 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn MlTensor::is_exported(Self) -&gt; Bool</pre>
           <p class="decl-doc">Return whether the tensor is currently exported to a GPU buffer.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn MlTensor::shared_handle(Self) -&gt; @interop.SharedBufferHandle?</pre>
+          <p class="decl-doc">Return the active shared GPU interop handle, if exported.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) enum OpKind {
@@ -548,19 +821,60 @@
   ArgMax(Int32)
   QuantizeLinear(Float, Int32)
   DequantizeLinear(Float, Int32)
+  QuantizeTensor
+  DequantizeTensor
+  Concat(Int32)
+  Split(Int32, Array[Int32])
+  Slice(Array[Int32], Array[Int32])
+  Expand(Array[Int32])
+  Gather(Int32)
+  GatherElements(Int32)
+  GatherNd
+  ScatterElements(Int32)
+  ScatterNd
+  Pad(Array[Int32], PadMode, Float)
+  Tile(Array[Int32])
+  Triangular(Bool, Int32)
+  Cast(DataType)
+  ArgMin(Int32)
+  ReduceMin(Int32)
+  ReduceProd(Int32)
+  ReduceL1(Int32)
+  ReduceL2(Int32)
+  ReduceLogSumExp(Int32)
+  Conv2d(ConvOptions)
+  ConvTranspose2d(ConvOptions)
+  Pool2d(PoolKind, PoolOptions)
+  Resample2d(ResampleMode, Array[Int32])
+  Gemm(Float, Float, Bool, Bool)
+  BatchNormalization(Float, Int32)
+  InstanceNormalization(Float)
+  Elu(Float)
+  LeakyRelu(Float)
+  HardSigmoid(Float, Float)
+  HardSwish
+  Softplus
+  Prelu
+  Lstm(Int32, Bool)
+  Gru(Int32, Bool)
 }</pre>
           <p class="decl-doc">Operator kinds a compiled WebNN graph may contain.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) struct OpLimits {
   data_types : Array[DataType]
+  min_rank : Int32
   max_rank : Int32
 }</pre>
-          <p class="decl-doc">Supported data types and maximum rank for a category of operators.</p>
+          <p class="decl-doc">Supported data types and rank bounds for a category of operators.</p>
         </div>
         <div class="decl">
-          <pre class="decl-sig" data-nocheck>pub fn OpLimits::new(data_types? : Array[DataType], max_rank? : Int32) -&gt; Self</pre>
-          <p class="decl-doc">Create operator limits with default Float32/Float16/Int32 support and rank 8.</p>
+          <pre class="decl-sig" data-nocheck>pub fn OpLimits::new(data_types? : Array[DataType], min_rank? : Int32, max_rank? : Int32) -&gt; Self</pre>
+          <p class="decl-doc">Create operator limits with default Float32/Float16/Int32 support and rank `[0, 8]`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpLimits::supports(Self, DataType, Int32) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether this limit accepts the given `data_type` and tensor `rank`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) struct OpSupportLimits {
@@ -572,12 +886,25 @@
   matmul : OpLimits
   softmax : OpLimits
   layer_normalization : OpLimits
+  table : Map[String, OpLimits]
 }</pre>
           <p class="decl-doc">Operator support limits reported by an `NpuDriver`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn OpSupportLimits::default_limits() -&gt; Self</pre>
-          <p class="decl-doc">Return the default WebNN-style limits: NCHW layout, Float32/Float16 operators, rank 4 softmax and normalization.</p>
+          <p class="decl-doc">Return the default WebNN-style limits across all operators.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpSupportLimits::query_op(Self, OpKind) -&gt; OpLimits</pre>
+          <p class="decl-doc">Query the effective `OpLimits` for an operator kind.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpSupportLimits::supports_node(Self, OpKind, ArrayView[OperandDescriptor]) -&gt; Bool</pre>
+          <p class="decl-doc">Return whether `op` is supported for all provided operand descriptors under these limits.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn OpSupportLimits::with_op_limit(Self, OpKind, OpLimits) -&gt; Self</pre>
+          <p class="decl-doc">Return a copy of `self` with a custom limit registered for `op`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub struct Operand {
@@ -611,7 +938,7 @@
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::byte_length(Self) -&gt; Int32 raise Refused</pre>
-          <p class="decl-doc">Return the tensor size in bytes, refusing shapes that overflow Int32.</p>
+          <p class="decl-doc">Return the tensor size in bytes, using ceiling packing `(n + 1) / 2` for `Int4`/`Uint4`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::element_count(Self) -&gt; Int32 raise Refused</pre>
@@ -620,6 +947,35 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn OperandDescriptor::new(data_type~ : DataType, shape~ : Array[Int32]) -&gt; Self</pre>
           <p class="decl-doc">Create an operand descriptor, copying the shape array.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum PadMode {
+  Constant
+  Edge
+  Reflection
+}</pre>
+          <p class="decl-doc">Padding mode for `pad`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum PoolKind {
+  Max
+  Average
+  L2
+}</pre>
+          <p class="decl-doc">Pooling reduction kind for `pool2d`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct PoolOptions {
+  window : Array[Int32]
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+}</pre>
+          <p class="decl-doc">Options for `pool2d` (NCHW layout).</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PoolOptions::new(window? : Array[Int32], strides? : Array[Int32], padding? : Array[Int32], dilations? : Array[Int32]) -&gt; Self</pre>
+          <p class="decl-doc">Create pooling options for a spatial window, stride, padding and dilation.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) enum PowerPreference {
@@ -634,8 +990,9 @@
   driver_name : String
   is_available : Bool
   op_limits : OpSupportLimits
+  store : Map[Int32, Bytes]
 }</pre>
-          <p class="decl-doc">Deterministic Float32 reference driver used when no hardware NPU is present.</p>
+          <p class="decl-doc">Deterministic Float32 reference driver with device-resident byte storage.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn RefNpuDriver::new(name? : String, available? : Bool, limits? : OpSupportLimits) -&gt; Self</pre>
@@ -648,6 +1005,13 @@
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub impl NpuDriver for RefNpuDriver</pre>
           <p class="decl-doc">Implements `NpuDriver` for `RefNpuDriver`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum ResampleMode {
+  NearestNeighbor
+  Linear
+}</pre>
+          <p class="decl-doc">Interpolation mode for `resample2d`.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub(all) struct TensorDescriptor {
@@ -682,6 +1046,10 @@
   fn limits(Self) -&gt; OpSupportLimits
   fn compile(Self, CompiledGraph) -&gt; CompiledGraph raise Refused
   fn dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -&gt; Unit raise Refused
+  fn create_tensor(Self, DriverTensorHandle, TensorDescriptor) -&gt; Unit raise Refused = _
+  fn write_tensor(Self, DriverTensorHandle, BytesView) -&gt; Unit raise Refused = _
+  fn read_tensor(Self, DriverTensorHandle, Int32) -&gt; Bytes raise Refused = _
+  fn destroy_tensor(Self, DriverTensorHandle) -&gt; Unit = _
 }</pre>
           <p class="decl-doc">Open trait implemented by NPU and reference compute backends.</p>
         </div>
@@ -690,14 +1058,101 @@
         <header class="pkg-head">
           <span class="pkg-index">02</span>
           <h2>moonbitstack/moonwnpu/backend</h2>
-          <span class="micro micro--bare">8 items</span>
+          <span class="micro micro--bare">25 items</span>
         </header>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn lower_gqa(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand, Float) -&gt; @moonwnpu.Operand raise @tensor.Refused</pre>
+          <p class="decl-doc">Decompose grouped-query attention `softmax(Q @ K^T * scale) @ V` into primitive WebNN ops.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn lower_q4_mulmat(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand, zero_point? : @moonwnpu.Operand) -&gt; @moonwnpu.Operand raise @tensor.Refused</pre>
+          <p class="decl-doc">Decompose quantized `Q4`/`Int4` weight matrix multiplication as `dequantize_tensor + matmul`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn lower_rope(@moonwnpu.GraphBuilder, @moonwnpu.Operand, @moonwnpu.Operand, @moonwnpu.Operand) -&gt; @moonwnpu.Operand raise @tensor.Refused</pre>
+          <p class="decl-doc">Decompose rotary positional embedding (NeoX half-split) into WebNN `slice`/`mul`/`sub`/`add`/`concat`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct GraphPartitioner {
+  limits : @moonwnpu.OpSupportLimits
+  config : PartitionConfig
+}</pre>
+          <p class="decl-doc">Capability-aware acyclic subgraph partitioner driven by `@moonwnpu.OpSupportLimits`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphPartitioner::new(@moonwnpu.OpSupportLimits, config? : PartitionConfig) -&gt; Self</pre>
+          <p class="decl-doc">Create a partitioner using the given hardware limits and offload threshold.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn GraphPartitioner::partition(Self, @graph.Graph) -&gt; PartitionPlan</pre>
+          <p class="decl-doc">Partition `graph` in topological order into contiguous NPU and fallback slices, merging tiny NPU islands below `min_offload_ops` into fallback to avoid ping-pong copies.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct PartitionConfig {
+  min_offload_ops : Int32
+}</pre>
+          <p class="decl-doc">Configuration for capability-aware subgraph fallback partitioning.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PartitionConfig::new(min_offload_ops? : Int32) -&gt; Self</pre>
+          <p class="decl-doc">Create partition configuration; slices smaller than `min_offload_ops` stay on fallback.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) enum PartitionKind {
+  Npu
+  Fallback
+}</pre>
+          <p class="decl-doc">Execution target assigned to a contiguous graph partition slice.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub struct PartitionPlan {
+  slices : Array[PartitionSlice]
+  npu_ops : Int32
+  fallback_ops : Int32
+}</pre>
+          <p class="decl-doc">Complete acyclic partition plan covering every node in a `moonggml` graph.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PartitionPlan::fallback_ops(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the total number of ops assigned to the fallback backend.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PartitionPlan::npu_ops(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the total number of ops assigned to the NPU.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PartitionPlan::slices(Self) -&gt; Array[PartitionSlice]</pre>
+          <p class="decl-doc">Return the ordered list of partition slices.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub(all) struct PartitionSlice {
+  kind : PartitionKind
+  first : Int32
+  last : Int32
+}</pre>
+          <p class="decl-doc">One contiguous range `[first, last)` of nodes in topological order.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn PartitionSlice::len(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the number of nodes covered by this slice.</p>
+        </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub struct WnpuBackend {
   ctx : @moonwnpu.Context
   tensors : Array[(@tensor.Tensor, @moonwnpu.MlTensor)]
+  graph_cache : Map[String, @moonwnpu.CompiledGraph]
+  mut cache_hits : Int32
+  mut cache_misses : Int32
 }</pre>
-          <p class="decl-doc">WebNN execution backend for `moonggml`, lowering contiguous operator slices into compiled `@moonwnpu.CompiledGraph` instances.</p>
+          <p class="decl-doc">WebNN execution backend for `moonggml`, lowering contiguous operator slices into cached `@moonwnpu.CompiledGraph` instances.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuBackend::cache_hits(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the number of compiled-graph cache hits.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn WnpuBackend::cache_misses(Self) -&gt; Int32</pre>
+          <p class="decl-doc">Return the number of compiled-graph cache misses.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn WnpuBackend::context(Self) -&gt; @moonwnpu.Context</pre>
@@ -735,15 +1190,47 @@
         <header class="pkg-head">
           <span class="pkg-index">03</span>
           <h2>moonbitstack/moonwnpu/laws</h2>
-          <span class="micro micro--bare">4 items</span>
+          <span class="micro micro--bare">12 items</span>
         </header>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn conv2d_output_dim_positive(Int32, Int32, Int32, Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: a valid `conv2d` spatial configuration always yields a positive output extent.</p>
+        </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn export_flag_exclusive(Bool, Bool, Bool) -&gt; Bool</pre>
           <p class="decl-doc">Proved law: export is permitted only for exportable, non-exported, non-destroyed tensors.</p>
         </div>
         <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn int4_byte_length_ceil(Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: sub-byte `Int4`/`Uint4` packing uses ceiling division `(n + 1) / 2` and stays positive.</p>
+        </div>
+        <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn matmul_output_shape_conserves(Int32, Int32, Int32, Int32) -&gt; Int32</pre>
           <p class="decl-doc">Proved law: a valid `m x k` by `k x n` matmul produces `m * n` positive elements.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn op_rank_within_bounds(Int32, Int32, Int32) -&gt; Bool</pre>
+          <p class="decl-doc">Proved law: an operator accepts a tensor rank only inside `[min_rank, max_rank]`.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn partition_cover_conserves(Int32, Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: partition counts conserve the total number of graph operators.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn partition_min_offload_threshold(Int32, Int32) -&gt; Bool</pre>
+          <p class="decl-doc">Proved law: candidate NPU islands smaller than `min_offload_ops` are kept on fallback.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn pool2d_output_dim_positive(Int32, Int32, Int32, Int32) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: a valid `pool2d` spatial configuration always yields a positive output extent.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn shared_buffer_exclusive_borrow(Bool, Bool, Bool) -&gt; Bool</pre>
+          <p class="decl-doc">Proved law: a shared buffer borrow is rejected when destroyed or already exported.</p>
+        </div>
+        <div class="decl">
+          <pre class="decl-sig" data-nocheck>pub fn shared_buffer_zero_host_copy(Bool) -&gt; Int32</pre>
+          <p class="decl-doc">Proved law: zero-copy shared buffer handoff never copies host bytes.</p>
         </div>
         <div class="decl">
           <pre class="decl-sig" data-nocheck>pub fn tensor_byte_length_positive(Int32, Int32) -&gt; Int32</pre>
@@ -761,7 +1248,7 @@
 
   <footer class="plinth">
     <div class="plinth-inner">
-      <span>moonwnpu · v0.1.8 · Apache-2.0</span>
+      <span>moonwnpu · v0.2.0 · Apache-2.0</span>
       <div class="plinth-links">
         <a href="./" data-en="Wafer" data-zh="晶圆">Wafer</a>
         <a href="./guide.html" data-en="Guide" data-zh="指南">Guide</a>

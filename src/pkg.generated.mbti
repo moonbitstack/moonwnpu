@@ -4,13 +4,18 @@ package "moonbitstack/moonwnpu"
 import {
   "moonbitlang/core/debug",
   "moonbitstack/moonknob",
+  "moonbitstack/moonvar/slice",
+  "moonbitstack/moonward",
   "moonbitstack/moonwgpu",
+  "moonbitstack/moonwgpu/interop",
 }
 
 // Values
 pub fn bytes_from_f32(Array[Float]) -> Bytes
 
 pub fn f32_from_bytes(Bytes) -> Array[Float] raise Refused
+
+pub fn op_limit_key(OpKind) -> String
 
 pub fn webnn_available() -> Bool
 
@@ -19,11 +24,28 @@ pub fn[R] with_context(options? : ContextOptions, (Context) -> R raise, loc~ : S
 
 // Errors
 #derive(Eq, @debug.Debug)
+pub(all) suberror Broken {
+  Broken(String)
+}
+pub fn Broken::message(Self) -> String
+pub impl Show for Broken
+pub impl @moonward.ErrorClassified for Broken
+
+#derive(Eq, @debug.Debug)
+pub(all) suberror Exceeded {
+  Exceeded(String)
+}
+pub fn Exceeded::message(Self) -> String
+pub impl Show for Exceeded
+pub impl @moonward.ErrorClassified for Exceeded
+
+#derive(Eq, @debug.Debug)
 pub(all) suberror Refused {
   Refused(String)
 }
 pub fn Refused::message(Self) -> String
 pub impl Show for Refused
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
 pub struct CompiledGraph {
@@ -47,27 +69,35 @@ pub struct Context {
   mut next_tensor_id : Int32
   mut zero_copy_exports : Int32
   host_copy_bytes : Int64
+  mut host_readback_bytes : Int64
 }
 pub fn Context::available(Self) -> Bool
 pub fn Context::create_tensor(Self, TensorDescriptor) -> MlTensor raise Refused
 pub fn Context::destroy(Self) -> Unit
+pub fn Context::destroy_tensor(Self, MlTensor) -> Unit
 pub fn Context::dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -> Unit raise Refused
 pub fn Context::driver_name(Self) -> String
+pub fn Context::export_shared_buffer(Self, MlTensor, backing? : @interop.SharedBacking) -> @interop.SharedBufferHandle raise Refused
 pub fn Context::export_to_wgpu(Self, MlTensor) -> @moonwgpu.Buffer raise Refused
 pub fn Context::from_driver(&NpuDriver, options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -> Self
 pub fn Context::from_navigator(options? : ContextOptions) -> Self raise Refused
 pub fn Context::from_wgpu(@moonwgpu.Device, options? : ContextOptions, driver? : &NpuDriver) -> Self
 pub fn Context::from_wgpu_buffer(Self, @moonwgpu.Buffer, TensorDescriptor) -> MlTensor raise Refused
 pub fn Context::host_copy_bytes(Self) -> Int64
+pub fn Context::host_readback_bytes(Self) -> Int64
+pub fn Context::import_shared_buffer(Self, @interop.SharedBufferHandle, TensorDescriptor) -> MlTensor raise Refused
 pub fn Context::is_lost(Self) -> Bool
 pub fn Context::op_support_limits(Self) -> OpSupportLimits
 pub fn Context::options(Self) -> ContextOptions
 pub fn Context::read_tensor(Self, MlTensor) -> Bytes raise Refused
+pub fn Context::read_tensor_into(Self, MlTensor, @slice.MutByteSlice) -> Int32 raise Refused
+pub fn Context::reclaim_shared_buffer(Self, MlTensor) -> Unit raise Refused
 pub fn Context::reference(options? : ContextOptions, wgpu_device? : @moonwgpu.Device) -> Self
 pub fn Context::wgpu_device(Self) -> @moonwgpu.Device?
 #callsite(autofill(loc))
 pub fn[R] Context::with_tensor(Self, TensorDescriptor, (MlTensor) -> R raise, loc~ : SourceLoc) -> R raise
 pub fn Context::write_tensor(Self, MlTensor, Bytes) -> Unit raise Refused
+pub fn Context::write_tensor_view(Self, MlTensor, BytesView) -> Unit raise Refused
 pub fn Context::zero_copy_exports(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
@@ -80,6 +110,15 @@ pub fn ContextOptions::new(device_type? : DeviceType, power_preference? : PowerP
 pub fn ContextOptions::resolve(config? : Self, device_type? : DeviceType, power_preference? : PowerPreference, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ConvOptions {
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+  groups : Int32
+}
+pub fn ConvOptions::new(strides? : Array[Int32], padding? : Array[Int32], dilations? : Array[Int32], groups? : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum DataType {
   Float32
   Float16
@@ -89,8 +128,13 @@ pub(all) enum DataType {
   Uint64
   Int8
   Uint8
+  Int4
+  Uint4
 }
+pub fn DataType::bit_width(Self) -> Int32
 pub fn DataType::byte_size(Self) -> Int32
+pub fn DataType::code(Self) -> Int32
+pub fn DataType::of(Int32) -> Self raise Refused
 
 #derive(Eq, @debug.Debug)
 pub(all) enum DeviceType {
@@ -98,6 +142,16 @@ pub(all) enum DeviceType {
   Gpu
   Cpu
 }
+
+#derive(Eq, @debug.Debug)
+pub struct DriverTensorHandle {
+  id : Int32
+  driver_name : String
+  mut alive : Bool
+}
+pub fn DriverTensorHandle::id(Self) -> Int32
+pub fn DriverTensorHandle::is_alive(Self) -> Bool
+pub fn DriverTensorHandle::new(id~ : Int32, driver_name~ : String) -> Self
 
 pub struct GraphBuilder {
   ctx : Context
@@ -108,33 +162,69 @@ pub struct GraphBuilder {
 }
 pub fn GraphBuilder::add(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::arg_max(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::arg_min(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::batch_normalization(Self, Operand, Operand, Operand, scale? : Operand, bias? : Operand, axis? : Int32, epsilon? : Float) -> Operand raise Refused
 pub fn GraphBuilder::build(Self, Map[String, Operand]) -> CompiledGraph raise Refused
+pub fn GraphBuilder::cast(Self, Operand, data_type~ : DataType) -> Operand
 pub fn GraphBuilder::clamp(Self, Operand, lo~ : Float, hi~ : Float) -> Operand
+pub fn GraphBuilder::concat(Self, Array[Operand], axis~ : Int32) -> Operand raise Refused
 pub fn GraphBuilder::constant(Self, OperandDescriptor, Bytes) -> Operand raise Refused
+pub fn GraphBuilder::conv2d(Self, Operand, Operand, options? : ConvOptions) -> Operand raise Refused
+pub fn GraphBuilder::conv_transpose2d(Self, Operand, Operand, options? : ConvOptions) -> Operand raise Refused
 pub fn GraphBuilder::dequantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::dequantize_tensor(Self, Operand, Operand, zero_point? : Operand) -> Operand raise Refused
 pub fn GraphBuilder::div(Self, Operand, Operand) -> Operand raise Refused
+pub fn GraphBuilder::elu(Self, Operand, alpha? : Float) -> Operand
 pub fn GraphBuilder::exp(Self, Operand) -> Operand
+pub fn GraphBuilder::expand(Self, Operand, new_shape~ : Array[Int32]) -> Operand raise Refused
+pub fn GraphBuilder::gather(Self, Operand, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::gather_elements(Self, Operand, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::gather_nd(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::gelu(Self, Operand) -> Operand
+pub fn GraphBuilder::gemm(Self, Operand, Operand, c? : Operand, alpha? : Float, beta? : Float, a_transpose? : Bool, b_transpose? : Bool) -> Operand raise Refused
+pub fn GraphBuilder::gru(Self, Operand, Operand, Operand, hidden_size~ : Int32, bidirectional? : Bool) -> Operand raise Refused
+pub fn GraphBuilder::hard_sigmoid(Self, Operand, alpha? : Float, beta? : Float) -> Operand
+pub fn GraphBuilder::hard_swish(Self, Operand) -> Operand
 pub fn GraphBuilder::input(Self, String, OperandDescriptor) -> Operand raise Refused
+pub fn GraphBuilder::instance_normalization(Self, Operand, scale? : Operand, bias? : Operand, epsilon? : Float) -> Operand raise Refused
 pub fn GraphBuilder::layer_normalization(Self, Operand, epsilon? : Float) -> Operand raise Refused
+pub fn GraphBuilder::leaky_relu(Self, Operand, alpha? : Float) -> Operand
 pub fn GraphBuilder::log(Self, Operand) -> Operand
+pub fn GraphBuilder::lstm(Self, Operand, Operand, Operand, hidden_size~ : Int32, bidirectional? : Bool) -> Operand raise Refused
 pub fn GraphBuilder::matmul(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::mul(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::neg(Self, Operand) -> Operand
 pub fn GraphBuilder::new(Context) -> Self
+pub fn GraphBuilder::pad(Self, Operand, pads~ : Array[Int32], mode? : PadMode, value? : Float) -> Operand raise Refused
+pub fn GraphBuilder::pool2d(Self, Operand, kind? : PoolKind, options? : PoolOptions) -> Operand raise Refused
+pub fn GraphBuilder::prelu(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::quantize_linear(Self, Operand, scale~ : Float, zero_point? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::quantize_tensor(Self, Operand, Operand, zero_point? : Operand) -> Operand raise Refused
+pub fn GraphBuilder::reduce_l1(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_l2(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_log_sum_exp(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::reduce_max(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::reduce_mean(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_min(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::reduce_prod(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::reduce_sum(Self, Operand, axis? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::relu(Self, Operand) -> Operand
+pub fn GraphBuilder::resample2d(Self, Operand, sizes~ : Array[Int32], mode? : ResampleMode) -> Operand raise Refused
 pub fn GraphBuilder::reshape(Self, Operand, new_shape~ : Array[Int32]) -> Operand raise Refused
 pub fn GraphBuilder::scale(Self, Operand, scale~ : Float) -> Operand
+pub fn GraphBuilder::scatter_elements(Self, Operand, Operand, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::scatter_nd(Self, Operand, Operand, Operand) -> Operand
 pub fn GraphBuilder::sigmoid(Self, Operand) -> Operand
+pub fn GraphBuilder::slice(Self, Operand, starts~ : Array[Int32], sizes~ : Array[Int32]) -> Operand raise Refused
 pub fn GraphBuilder::softmax(Self, Operand, axis? : Int32) -> Operand raise Refused
+pub fn GraphBuilder::softplus(Self, Operand) -> Operand
+pub fn GraphBuilder::split(Self, Operand, splits~ : Array[Int32], axis? : Int32) -> Array[Operand] raise Refused
 pub fn GraphBuilder::sqrt(Self, Operand) -> Operand
 pub fn GraphBuilder::sub(Self, Operand, Operand) -> Operand raise Refused
 pub fn GraphBuilder::tanh(Self, Operand) -> Operand
+pub fn GraphBuilder::tile(Self, Operand, repetitions~ : Array[Int32]) -> Operand raise Refused
 pub fn GraphBuilder::transpose(Self, Operand, permutation~ : Array[Int32]) -> Operand raise Refused
+pub fn GraphBuilder::triangular(Self, Operand, upper? : Bool, diagonal? : Int32) -> Operand raise Refused
 pub fn GraphBuilder::where_(Self, Operand, Operand, Operand) -> Operand raise Refused
 
 #derive(Eq, @debug.Debug)
@@ -182,16 +272,19 @@ pub fn GraphOutput::name(Self) -> String
 pub struct MlTensor {
   id : Int32
   descriptor : TensorDescriptor
-  mut data : Bytes
+  handle : DriverTensorHandle
   mut exported : Bool
   mut destroyed : Bool
   mut wgpu_buf : @moonwgpu.Buffer?
+  mut shared : @interop.SharedBufferHandle?
 }
 pub fn MlTensor::descriptor(Self) -> TensorDescriptor
 pub fn MlTensor::destroy(Self) -> Unit
+pub fn MlTensor::handle(Self) -> DriverTensorHandle
 pub fn MlTensor::id(Self) -> Int32
 pub fn MlTensor::is_destroyed(Self) -> Bool
 pub fn MlTensor::is_exported(Self) -> Bool
+pub fn MlTensor::shared_handle(Self) -> @interop.SharedBufferHandle?
 
 #derive(Eq, @debug.Debug)
 pub(all) enum OpKind {
@@ -221,14 +314,52 @@ pub(all) enum OpKind {
   ArgMax(Int32)
   QuantizeLinear(Float, Int32)
   DequantizeLinear(Float, Int32)
+  QuantizeTensor
+  DequantizeTensor
+  Concat(Int32)
+  Split(Int32, Array[Int32])
+  Slice(Array[Int32], Array[Int32])
+  Expand(Array[Int32])
+  Gather(Int32)
+  GatherElements(Int32)
+  GatherNd
+  ScatterElements(Int32)
+  ScatterNd
+  Pad(Array[Int32], PadMode, Float)
+  Tile(Array[Int32])
+  Triangular(Bool, Int32)
+  Cast(DataType)
+  ArgMin(Int32)
+  ReduceMin(Int32)
+  ReduceProd(Int32)
+  ReduceL1(Int32)
+  ReduceL2(Int32)
+  ReduceLogSumExp(Int32)
+  Conv2d(ConvOptions)
+  ConvTranspose2d(ConvOptions)
+  Pool2d(PoolKind, PoolOptions)
+  Resample2d(ResampleMode, Array[Int32])
+  Gemm(Float, Float, Bool, Bool)
+  BatchNormalization(Float, Int32)
+  InstanceNormalization(Float)
+  Elu(Float)
+  LeakyRelu(Float)
+  HardSigmoid(Float, Float)
+  HardSwish
+  Softplus
+  Prelu
+  Lstm(Int32, Bool)
+  Gru(Int32, Bool)
 }
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OpLimits {
   data_types : Array[DataType]
+  min_rank : Int32
   max_rank : Int32
 }
-pub fn OpLimits::new(data_types? : Array[DataType], max_rank? : Int32) -> Self
+pub fn OpLimits::new(data_types? : Array[DataType], min_rank? : Int32, max_rank? : Int32) -> Self
+pub fn OpLimits::supports(Self, DataType, Int32) -> Bool
 
 #derive(Eq, @debug.Debug)
 pub(all) struct OpSupportLimits {
@@ -240,8 +371,12 @@ pub(all) struct OpSupportLimits {
   matmul : OpLimits
   softmax : OpLimits
   layer_normalization : OpLimits
+  table : Map[String, OpLimits]
 }
 pub fn OpSupportLimits::default_limits() -> Self
+pub fn OpSupportLimits::query_op(Self, OpKind) -> OpLimits
+pub fn OpSupportLimits::supports_node(Self, OpKind, ArrayView[OperandDescriptor]) -> Bool
+pub fn OpSupportLimits::with_op_limit(Self, OpKind, OpLimits) -> Self
 
 pub struct Operand {
   id : Int32
@@ -262,6 +397,29 @@ pub fn OperandDescriptor::element_count(Self) -> Int32 raise Refused
 pub fn OperandDescriptor::new(data_type~ : DataType, shape~ : Array[Int32]) -> Self
 
 #derive(Eq, @debug.Debug)
+pub(all) enum PadMode {
+  Constant
+  Edge
+  Reflection
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PoolKind {
+  Max
+  Average
+  L2
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PoolOptions {
+  window : Array[Int32]
+  strides : Array[Int32]
+  padding : Array[Int32]
+  dilations : Array[Int32]
+}
+pub fn PoolOptions::new(window? : Array[Int32], strides? : Array[Int32], padding? : Array[Int32], dilations? : Array[Int32]) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum PowerPreference {
   Default
   HighPerformance
@@ -272,10 +430,17 @@ pub struct RefNpuDriver {
   driver_name : String
   is_available : Bool
   op_limits : OpSupportLimits
+  store : Map[Int32, Bytes]
 }
 pub fn RefNpuDriver::new(name? : String, available? : Bool, limits? : OpSupportLimits) -> Self
 pub fn RefNpuDriver::unavailable(name? : String) -> Self
 pub impl NpuDriver for RefNpuDriver
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ResampleMode {
+  NearestNeighbor
+  Linear
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TensorDescriptor {
@@ -299,4 +464,8 @@ pub(open) trait NpuDriver {
   fn limits(Self) -> OpSupportLimits
   fn compile(Self, CompiledGraph) -> CompiledGraph raise Refused
   fn dispatch(Self, CompiledGraph, Map[String, MlTensor], Map[String, MlTensor]) -> Unit raise Refused
+  fn create_tensor(Self, DriverTensorHandle, TensorDescriptor) -> Unit raise Refused = _
+  fn write_tensor(Self, DriverTensorHandle, BytesView) -> Unit raise Refused = _
+  fn read_tensor(Self, DriverTensorHandle, Int32) -> Bytes raise Refused = _
+  fn destroy_tensor(Self, DriverTensorHandle) -> Unit = _
 }
