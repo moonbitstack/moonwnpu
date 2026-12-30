@@ -19,6 +19,7 @@ options(
   targets: {
     "ffi.js.mbt": [ "js" ],
     "web.js.mbt": [ "js" ],
+    "web_test.mbt": [ "js" ],
     "ffi.other.mbt": [ "wasm", "wasm-gc", "native" ],
   },
 )
